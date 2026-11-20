@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store screenshot</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #1d3b6e 0%, #2f6fb5 55%, #58a6e8 100%);
+    color: #fff;
+    position: relative;
+  }
+  .pitch { position: absolute; left: 64px; top: 120px; width: 400px; }
+  .pitch img { width: 72px; height: 72px; }
+  .pitch h1 { font-size: 40px; line-height: 1.15; margin: 20px 0 16px; font-weight: 600; }
+  .pitch ul { list-style: none; padding: 0; margin: 0; font-size: 19px; line-height: 1.5; }
+  .pitch li { padding-left: 28px; position: relative; margin-bottom: 12px; }
+  .pitch li::before { content: "✓"; position: absolute; left: 0; color: #9fe0a8; font-weight: 700; }
+  .pitch kbd { font: 15px Consolas, monospace; background: rgba(255,255,255,.18); border-radius: 4px; padding: 1px 6px; }
+
+  .window {
+    position: absolute; left: 500px; top: 60px; width: 740px; height: 680px;
+    background: #fff; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,.35); color: #1b1b1b;
+  }
+  .tabstrip { height: 42px; background: #dfe3e8; display: flex; align-items: flex-end; padding: 0 8px; gap: 2px; }
+  .group-label { align-self: center; background: #1a73e8; color: #fff; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 9px; margin-right: 4px; }
+  .tab { height: 34px; width: 130px; padding: 0 10px; display: flex; align-items: center; gap: 7px; font-size: 12px; border-radius: 8px 8px 0 0; white-space: nowrap; overflow: hidden; }
+  .tab.grouped { border-bottom: 3px solid #1a73e8; }
+  .tab.sel { background: #eef2f7; }
+  .tab.active { background: #fff; }
+  .fav { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+  .toolbar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid #e3e3e3; }
+  .omnibox { flex: 1; height: 30px; border-radius: 15px; background: #f1f3f4; font-size: 13px; color: #555; display: flex; align-items: center; padding: 0 14px; }
+  .ext-btn { width: 30px; height: 30px; border-radius: 6px; background: #e8eaed; display: flex; align-items: center; justify-content: center; }
+  .ext-btn img { width: 18px; height: 18px; }
+  .page { padding: 28px 32px; }
+  .page .bar { height: 14px; background: #eceff3; border-radius: 7px; margin-bottom: 14px; }
+
+  .popup {
+    position: absolute; right: 10px; top: 88px; width: 370px; height: 462px;
+    border: 0; background: #fff; border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.28);
+  }
+</style>
+</head>
+<body>
+  <div class="pitch">
+    <img src="../icons/icon128.png" alt="">
+    <h1>Copy and open tab URLs in one click</h1>
+    <ul>
+      <li>Copy the URLs of selected tabs or a whole tab group</li>
+      <li>Paste a list of links and open them all, optionally in a new group</li>
+      <li>Keyboard shortcut <kbd>Alt+Shift+C</kbd> and right-click menu</li>
+      <li>No data collected. Nothing leaves your browser</li>
+    </ul>
+  </div>
+
+  <div class="window">
+    <div class="tabstrip">
+      <span class="group-label">Research</span>
+      <div class="tab grouped active"><span class="fav" style="background:#4285f4"></span>MDN Web Docs</div>
+      <div class="tab grouped sel"><span class="fav" style="background:#34a853"></span>Chrome Extensions</div>
+      <div class="tab grouped sel"><span class="fav" style="background:#0078d4"></span>Edge Add-ons docs</div>
+      <div class="tab"><span class="fav" style="background:#999"></span>New tab</div>
+    </div>
+    <div class="toolbar">
+      <div class="omnibox">developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions</div>
+      <div class="ext-btn"><img src="../icons/icon32.png" alt=""></div>
+    </div>
+    <div class="page">
+      <div class="bar" style="width:55%;height:22px"></div>
+      <div class="bar" style="width:92%"></div><div class="bar" style="width:88%"></div>
+      <div class="bar" style="width:95%"></div><div class="bar" style="width:70%"></div>
+      <div class="bar" style="width:90%;margin-top:30px"></div><div class="bar" style="width:84%"></div>
+      <div class="bar" style="width:60%"></div>
+    </div>
+    <!--POPUP-->
+  </div>
+</body>
+</html>
