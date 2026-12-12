@@ -106,5 +106,19 @@ Render-Page $pagePath 1280 800 "screenshot-1280x800.png"
 Remove-Item $pagePath
 Render-Page (Join-Path $PSScriptRoot "tile-small.html") 440 280 "tile-small-440x280.png"
 Render-Page (Join-Path $PSScriptRoot "tile-large.html") 1400 560 "tile-large-1400x560.png"
-Copy-Item (Join-Path $root "icons/icon128.png") (Join-Path $dist "logo-128x128.png")
-Write-Host ("{0,-12}{1}" -f "Logo:", (Join-Path $dist "logo-128x128.png"))
+# Store icon: Chrome wants 96x96 artwork centred in 128x128 with transparent
+# padding. The extension's own icon fills the whole square, so scale it down.
+Add-Type -AssemblyName System.Drawing
+$logoPath = Join-Path $dist "logo-128x128.png"
+$source = [System.Drawing.Image]::FromFile((Join-Path $root "icons/icon128.png"))
+$canvas = New-Object System.Drawing.Bitmap 128, 128
+$g = [System.Drawing.Graphics]::FromImage($canvas)
+try {
+  $g.Clear([System.Drawing.Color]::Transparent)
+  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+  $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+  $g.DrawImage($source, 16, 16, 96, 96)
+  $canvas.Save($logoPath, [System.Drawing.Imaging.ImageFormat]::Png)
+} finally { $g.Dispose(); $canvas.Dispose(); $source.Dispose() }
+Write-Host ("{0,-12}{1}" -f "Store icon:", $logoPath)

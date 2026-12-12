@@ -9,36 +9,21 @@ Copy selected or grouped tab URLs, optionally with titles or as Markdown links, 
 
 ## Description
 
-Move lists of tabs in and out of your browser in one click.
+Share a set of tabs, save your research, or move tabs between browsers and computers, without copying links one at a time.
 
-COPY TABS
-Copy the URLs of the tabs you've selected (Ctrl- or Shift-click), or of a whole tab group, to the clipboard. Use the toolbar button, a keyboard shortcut (Alt+Shift+C), or right-click any tab.
+Select some tabs, or click inside a tab group, and copy all their links in one go. Paste the list into an email, chat, notes or a document. Later, paste a list back into the extension and every link opens as a tab, optionally in a new named tab group.
 
-INCLUDE TAB TITLES (optional)
-Tick "Include tab titles" to copy each tab's title along with its URL. Choose a style:
-• Title above each URL, with a blank line between tabs:
-  # Video title
-  https://www.youtube.com/watch?v=abc123
-• Markdown links as a bulleted list, which paste as clickable links in Notion, Obsidian, GitHub, Teams and Slack:
-  - [Video title](https://www.youtube.com/watch?v=abc123)
-When you copy a whole tab group with titles, the list starts with the group's name.
+WHY USE IT
+• Saves time: one click instead of copying each address by hand.
+• Works with tab groups: copy a whole group and re-create it with its name on another computer.
+• Readable lists: optionally include page titles, as plain text or Markdown links that paste as clickable links in Notion, Obsidian, GitHub, Teams and Slack.
+• Fits how you work: toolbar button, keyboard shortcuts (Alt+Shift+C, Alt+Shift+T) or right-click any tab.
+• Forgiving paste box: picks links out of messy text and ignores title lines, so a copied list pastes straight back in.
 
-SET IT UP YOUR WAY
-• Main button, Alt+Shift+C and the right-click item follow your "Include tab titles" choice.
-• Alt+Shift+T always copies with titles. "Copy URLs only" is a third shortcut you can assign. Change keys at edge://extensions/shortcuts or chrome://extensions/shortcuts.
-• Show both copy buttons: "Copy URLs" and "Copy with titles" side by side in the popup.
-• Right-click menu: one item that follows your setting, or two items (URLs / with titles). The browser shows two or more items in a submenu under the extension's name; for both choices without the submenu, use one item plus the Alt+Shift+T shortcut.
-• Line endings: match your system, Windows (CRLF) or Unix (LF).
+PRIVATE BY DESIGN
+No data collected, no tracking, no network requests. Tab addresses and titles are read only when you copy, and only go to your clipboard. Free and open source: https://github.com/snowdej/edge-tab-url-copier
 
-OPEN A LIST OF LINKS
-Paste a list into the popup and open every link as a tab, optionally in a new named tab group. The paste box is forgiving: lines starting with # are skipped, URLs are picked out of Markdown links and surrounding text, and a list copied with a group name re-creates that group. More than 20 links asks you to confirm first.
-
-The "Help & options explained" link in the popup covers every option in detail.
-
-PRIVACY
-No data collected. No network requests, no tracking. Tab addresses and titles are read only when you copy, and the clipboard is never read. Only your options are stored.
-
-Works in Microsoft Edge and Google Chrome.
+Every option is explained on the help page (the Help link in the extension's popup). Works in Microsoft Edge and Google Chrome.
 
 ## What's new in 1.5.0
 
@@ -55,10 +40,6 @@ Existing behaviour is unchanged until you turn the new options on.
 - Website / homepage: https://github.com/snowdej/edge-tab-url-copier
 - Support URL: https://github.com/snowdej/edge-tab-url-copier/issues
 - Privacy policy URL: https://github.com/snowdej/edge-tab-url-copier/blob/main/PRIVACY.md
-
-Add this line to the end of the description:
-
-Open source (MIT): https://github.com/snowdej/edge-tab-url-copier
 
 ## Chrome Web Store: Privacy practices tab
 
