@@ -114,4 +114,7 @@ The code is [MIT](LICENSE) licensed: you're welcome to fork it, learn from it an
 
 The MIT licence covers the code only. The name **Group & Selected Tab URL Copier**, the name **Tab URL Copier** and the icon are not licensed for reuse. If you publish a fork, give it its own name and icon, and don't present it as this extension or as coming from its author.
 
-The official versions are published by **snowdej**, are always free, and are linked from this repository. Any copy that charges money, asks for extra permissions, or uses this name or icon from another publisher is not from me. Please report it using the store's **Report abuse** option, and [open an issue](https://github.com/snowdej/edge-tab-url-copier/issues) so I know about it.
+The official versions are published by **snowdej**, are always free, and are linked from this repository.
+
+- Microsoft Edge: [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/group-selected-tab-url-/dmjoipnlcagcfakhaodcokngeelbpcdc)
+- Google Chrome and Firefox: in review Any copy that charges money, asks for extra permissions, or uses this name or icon from another publisher is not from me. Please report it using the store's **Report abuse** option, and [open an issue](https://github.com/snowdej/edge-tab-url-copier/issues) so I know about it.
