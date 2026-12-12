@@ -120,11 +120,14 @@ https://example.com/article</pre></td>
   </ol>
   <p>The box is forgiving, so a list copied with titles can be pasted straight back in:</p>
   <ul>
-    <li>Lines starting with <code>#</code> (titles) are ignored.</li>
+    <li>Title lines (<code># Title</code>) are ignored. A message like <code>#holiday https://…</code> still has its link opened.</li>
     <li>A first line like <code>## Research</code> ticks <b>Put these tabs in a new group</b> and names the group, unless you've already set the group options yourself.</li>
-    <li>URLs are picked out of Markdown links and out of lines with other text, such as <code>Watch this: https://…</code>.</li>
-    <li>Lines with no URL are skipped, and the popup tells you how many it skipped.</li>
+    <li>Links are picked out of any text: Markdown, emails, or a whole chat copied from WhatsApp, Teams or Slack. Emoji, formatting marks (<code>*bold*</code>, <code>_italic_</code>), quotes and punctuation next to a link are left off.</li>
+    <li>Links starting with <code>www.</code> work without <code>https://</code>.</li>
+    <li>Each link opens once, even if it appears several times.</li>
     <li>Only <code>http</code> and <code>https</code> links open.</li>
+    <li>Links with a name before the site address, such as <code>https://yourbank.com@other-site.example</code>, are skipped. That trick makes a link look like one site while it opens another.</li>
+    <li>The popup tells you what it skipped: duplicates, suspicious links and lines without a link.</li>
     <li>More than 20 links? The button asks you to click again to confirm.</li>
   </ul>
   <p>New tabs open next to the current tab, or after its whole group if it's in one.</p>
@@ -149,6 +152,7 @@ https://example.com/article</pre></td>
     <li><a href="https://github.com/snowdej/edge-tab-url-copier" target="_blank" rel="noopener">Source code</a></li>
     <li><a href="https://github.com/snowdej/edge-tab-url-copier/issues" target="_blank" rel="noopener">Report a problem or suggest a feature</a></li>
   </ul>
+  <p>Official listing: <a href="https://microsoftedge.microsoft.com/addons/detail/group-selected-tab-url-/dmjoipnlcagcfakhaodcokngeelbpcdc" target="_blank" rel="noopener">Microsoft Edge Add-ons</a>. Chrome and Firefox listings are linked from the source code page.</p>
   <p>The official extension is published by <b>snowdej</b> and is always free. A copy under this name or icon from another publisher, or one that charges money, isn't from me. Please report it to the store.</p>
 
   <script src="help.js"></script>

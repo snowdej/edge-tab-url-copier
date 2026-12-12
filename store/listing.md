@@ -25,6 +25,14 @@ No data collected, no tracking, no network requests. Tab addresses and titles ar
 
 Every option is explained on the help page (the Help link in the extension's popup). Works in Microsoft Edge, Google Chrome and Firefox.
 
+## What's new in 1.6.1
+
+• Paste a whole chat (WhatsApp, Teams, Slack) or any text: links are picked out cleanly, without emoji, formatting marks or punctuation stuck to them.
+• Each link opens once, however often it appears.
+• www. links work without https://.
+• Disguised links (a name before the site address, like https://bank.com@other.example) are skipped for your safety.
+• The popup says what was skipped: duplicates, suspicious links, lines without a link.
+
 ## What's new in 1.5.0
 
 • Copy tab titles along with URLs, as "# Title" lines or Markdown links.

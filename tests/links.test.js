@@ -99,6 +99,71 @@ test("reads the group name from a ## line", () => {
   assert.equal(groupHeading("##   \nhttps://a.example/"), null);
 });
 
+// ---------- Chat text (WhatsApp, Teams, Slack exports) ----------
+
+test("emoji and invisible characters next to a link are not part of it", () => {
+  const { urls } = parseUrlList([
+    "[12/12/2026, 09:14] Sam: look https://example.com/post👍",
+    "[12/12/2026, 09:15] Jo: \u200Ehttps://example.com/two\u200E",
+    "nice!https://example.com/three\u200B and more",
+    "https://example.com/four❤️"
+  ].join("\n"));
+  assert.deepEqual(urls, [
+    "https://example.com/post", "https://example.com/two",
+    "https://example.com/three", "https://example.com/four"
+  ]);
+});
+
+test("chat formatting and quotes around a link are stripped", () => {
+  const { urls } = parseUrlList([
+    "_https://example.com/italic_",
+    "*https://example.com/bold*",
+    "~https://example.com/strike~",
+    "\u201Chttps://example.com/quoted\u201D",
+    "see https://example.com/more…",
+    "(link: https://example.com/x).",
+    "https://example.com/snake_case_path"
+  ].join("\n"));
+  assert.deepEqual(urls, [
+    "https://example.com/italic", "https://example.com/bold",
+    "https://example.com/strike", "https://example.com/quoted",
+    "https://example.com/more", "https://example.com/x",
+    "https://example.com/snake_case_path"
+  ]);
+});
+
+test("hashtag messages keep their links; # Title lines are still ignored", () => {
+  const { urls } = parseUrlList("#holiday https://example.com/beach\n# Title https://example.com/no\n#\n##");
+  assert.deepEqual(urls, ["https://example.com/beach"]);
+});
+
+test("duplicates open once and are counted", () => {
+  const { urls, duplicates } = parseUrlList(
+    "https://example.com/a\nagain https://example.com/a\nhttps://EXAMPLE.com/a\nhttps://example.com/b"
+  );
+  assert.deepEqual(urls, ["https://example.com/a", "https://example.com/b"]);
+  assert.equal(duplicates, 2);
+});
+
+test("www. links without a scheme open as https", () => {
+  const { urls, skipped } = parseUrlList("try www.example.com/page, or WWW.Example.org\nreport.pdf and example.com");
+  assert.deepEqual(urls, ["https://www.example.com/page", "https://www.example.org/"]);
+  assert.equal(skipped, 1, "bare example.com is not treated as a link");
+});
+
+test("links with a user name before the site are skipped as suspicious", () => {
+  const { urls, suspicious } = parseUrlList(
+    "https://bank.example@evil.example/login\nhttps://user:pw@example.com/\nhttps://example.com/ok"
+  );
+  assert.deepEqual(urls, ["https://example.com/ok"]);
+  assert.equal(suspicious, 2);
+});
+
+test("only web links open, however they are disguised", () => {
+  const { urls } = parseUrlList("javascript:alert(1)\ndata:text/html,hi\nfile:///C:/x\nhttps://ok.example/");
+  assert.deepEqual(urls, ["https://ok.example/"]);
+});
+
 // ---------- Round trip ----------
 
 for (const style of ["heading", "markdown"]) {

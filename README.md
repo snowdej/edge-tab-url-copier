@@ -53,7 +53,7 @@ The popup lets you choose Windows (CRLF) or Unix (LF) line endings. The default 
 
 ### Opening URLs
 
-1. Click the toolbar icon and paste a list of URLs, one per line. Lines starting with `#` are ignored, and URLs are picked out of Markdown links or surrounding text, so a list copied with titles pastes straight back in. Lines with no URL are skipped.
+1. Click the toolbar icon and paste a list of URLs, one per line. `# Title` lines are ignored, and links are picked out of Markdown, emails or whole chats (emoji, formatting marks and punctuation next to a link are left off), so a list copied with titles pastes straight back in. `www.` links work without `https://`. Each link opens once; duplicates, lines without a link, and disguised links like `https://bank.com@other.example` are skipped, and the popup says how many.
 2. Optionally tick **Put these tabs in a new group** and name the group. If the list starts with `## Group name`, this is filled in for you.
 3. Click **Open pasted URLs**.
 
@@ -103,7 +103,7 @@ GitHub Actions runs them on every push, and `storeuild.ps1` runs them before it
 To zip by hand instead (the same zip works for both stores):
 
 ```powershell
-Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.6.0.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
+Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.6.1.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
 ```
 
 ## License

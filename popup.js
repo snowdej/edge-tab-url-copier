@@ -151,10 +151,20 @@ function applyGroupHeading() {
 
 
 
+// What was left out of the paste, e.g. " Skipped 2 duplicates, 1 suspicious link."
+function leftOutNote({ skipped, duplicates, suspicious }) {
+  const parts = [];
+  if (duplicates) parts.push(plural(duplicates, "duplicate"));
+  if (suspicious) parts.push(`${plural(suspicious, "suspicious link")} (a name before the site address)`);
+  if (skipped) parts.push(`${plural(skipped, "line")} without a link`);
+  return parts.length ? ` Skipped ${parts.join(", ")}.` : "";
+}
+
 openButton.addEventListener("click", () => {
-  const { urls, skipped } = parseUrlList(list.value);
+  const parsed = parseUrlList(list.value);
+  const { urls } = parsed;
   if (!urls.length) {
-    status.textContent = "No http or https URLs found. Paste at least one.";
+    status.textContent = `No http or https links found.${leftOutNote(parsed)}`;
     return;
   }
 
@@ -180,7 +190,7 @@ openButton.addEventListener("click", () => {
     } else if (result?.failure) {
       status.textContent = `Opened ${result.count} of ${result.total}. ${result.failure}`;
     } else if (result?.ok) {
-      const note = skipped ? ` Skipped ${plural(skipped, "line")} with no URL.` : "";
+      const note = leftOutNote(parsed);
       status.textContent = `Opened ${plural(result.count, "tab")}.${note}`;
     } else {
       status.textContent = result?.error || "Could not open URLs.";

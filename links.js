@@ -35,43 +35,78 @@ function formatTabList(tabs, { withTitles, style, eol, groupName }) {
   return { text, count: entries.length };
 }
 
-// Strip punctuation that ends a sentence rather than the URL, and a closing
-// bracket that has no opening partner inside the URL.
+// Punctuation that ends a sentence or a chat format (*bold*, _italic_,
+// ~strike~, quotes, ellipsis) rather than the URL.
+const TRAILING = /[.,;:!?'"*_~>…”’»›。、，！？]+$/;
+
+// Strip trailing punctuation, and a closing bracket that has no opening
+// partner inside the URL, until neither applies.
 function trimUrl(text) {
-  let url = text.replace(/[.,;:!?'"*>]+$/, "");
-  while (/[)\]]$/.test(url)) {
-    const close = url.slice(-1);
-    const open = close === ")" ? "(" : "[";
-    if (url.split(open).length >= url.split(close).length) break;
-    url = url.slice(0, -1);
+  let url = text;
+  for (;;) {
+    const before = url;
+    url = url.replace(TRAILING, "");
+    if (/[)\]]$/.test(url)) {
+      const close = url.slice(-1);
+      const open = close === ")" ? "(" : "[";
+      if (url.split(open).length < url.split(close).length) url = url.slice(0, -1);
+    }
+    if (url === before) return url;
   }
-  return url;
 }
+
+// A URL candidate starts at http(s):// or www. and stops at whitespace, quotes,
+// angle brackets, emoji and invisible formatting characters (chat apps put
+// direction marks and zero-width characters right next to links).
+const URL_PATTERN =
+  /(?:https?:\/\/|\bwww\.)[^\s<>"`​-‏‪-‮⁠-⁤﻿️\p{Extended_Pictographic}]+/giu;
+
+// Title and group lines this extension writes: "# Title", "## Group".
+// A chat message like "#holiday https://…" is not one of them.
+const isHeadingLine = (line) => /^#{1,6}(\s|$)/.test(line);
 
 const pastedLines = (text) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-// Reads URLs from any line: a bare URL, a Markdown link, or text with a URL in it.
-// Lines starting with # (titles, group names) are ignored; lines without a URL
-// are counted as skipped.
+// Reads URLs from any text: plain lists, Markdown, chats, emails. Returns the
+// URLs to open (each once, in order) and what was left out:
+//   skipped     lines with no usable link
+//   duplicates  links already in the list
+//   suspicious  links with a user name before the site (https://bank.com@evil.example
+//               opens evil.example), which real links almost never have
 function parseUrlList(text) {
   const urls = [];
+  const seen = new Set();
   let skipped = 0;
+  let duplicates = 0;
+  let suspicious = 0;
   for (const line of pastedLines(text)) {
-    if (line.startsWith("#")) continue;
-    const found = line.match(/https?:\/\/[^\s<>"]+/gi);
+    if (isHeadingLine(line)) continue;
+    const found = line.match(URL_PATTERN);
     if (!found) {
       skipped++;
       continue;
     }
     for (const candidate of found) {
+      let trimmed = trimUrl(candidate);
+      if (/^www\./i.test(trimmed)) trimmed = `https://${trimmed}`;
+      let url;
       try {
-        urls.push(new URL(trimUrl(candidate)).href);
+        url = new URL(trimmed);
       } catch {
         skipped++;
+        continue;
+      }
+      if (url.username || url.password) {
+        suspicious++;
+      } else if (seen.has(url.href)) {
+        duplicates++;
+      } else {
+        seen.add(url.href);
+        urls.push(url.href);
       }
     }
   }
-  return { urls, skipped };
+  return { urls, skipped, duplicates, suspicious };
 }
 
 // The name from a "## Group name" line, if the pasted list has one.
