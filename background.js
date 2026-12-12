@@ -81,7 +81,10 @@ function copyTabs({ tabs, groupId }, withTitles) {
     if (titles && groupId !== undefined) {
       groupName = (await chrome.tabGroups.get(groupId).catch(() => null))?.title;
     }
-    const result = formatTabList(tabs, { withTitles: titles, style: settings.style, eol, groupName });
+    // Tab url, pendingUrl and title are only visible with the "tabs" permission,
+    // which is why the extension requests it. Only these three fields are used.
+    const copied = tabs.map((tab) => ({ url: tab.url, pendingUrl: tab.pendingUrl, title: tab.title }));
+    const result = formatTabList(copied, { withTitles: titles, style: settings.style, eol, groupName });
     if (!result) throw new Error("No copyable URLs found.");
     await writeClipboard(result.text);
     await flashBadge("OK", "#16803c", 1600);

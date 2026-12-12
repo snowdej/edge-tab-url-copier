@@ -51,7 +51,7 @@ Copy the URLs (and optionally titles) of selected tabs or a tab group to the cli
 
 | Permission | Justification |
 |---|---|
-| `tabs` | Read the URL and title of the tabs the user chooses to copy, at the moment they click copy; create tabs for pasted URLs. |
+| `tabs` | Copying tab addresses is the extension's core feature. Chrome only exposes Tab.url, Tab.pendingUrl and Tab.title with the "tabs" permission; without it the tabs returned by chrome.tabs.query have no URL or title, so there would be nothing to copy. These fields are read in background.js (copyTabs) only when the user clicks copy, uses the shortcut or the tab right-click menu, and only for the selected tabs or tab group. They go to the user's clipboard and nowhere else. |
 | `tabGroups` | Copy a whole tab group (and its name), and put opened tabs into a new named group when the user asks. |
 | `contextMenus` | Add the "Copy selected tabs or this tab group" item to the tab right-click menu. |
 | `clipboardWrite` | Write the copied list to the clipboard when the user triggers a copy. The clipboard is never read. |

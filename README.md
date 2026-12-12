@@ -95,7 +95,7 @@ GitHub Actions runs them on every push, and `storeuild.ps1` runs them before it
 To zip by hand instead (the same zip works for both stores):
 
 ```powershell
-Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.5.0.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
+Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.5.1.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
 ```
 
 ## License
