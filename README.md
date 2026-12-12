@@ -1,6 +1,6 @@
 # Group & Selected Tab URL Copier
 
-A small extension for Microsoft Edge and Google Chrome (Manifest V3) for moving lists of tab URLs in and out of the browser.
+A small extension for Microsoft Edge, Google Chrome and Firefox (Manifest V3) for moving lists of tab URLs in and out of the browser.
 
 - **Copy** the URLs of your selected tabs, or of a whole tab group, to the clipboard.
 - **Open** a pasted list of URLs as tabs, optionally in a new named tab group.
@@ -14,7 +14,7 @@ No network requests, no tracking, no data stored except your copy preferences.
 Use any of these three ways to copy:
 
 - **Toolbar popup:** click **Copy selected tabs or active group**.
-- **Keyboard:** press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (follows **Include tab titles**), or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> to always copy with titles. A third command, **URLs only**, has no key by default. Set or change keys at `edge://extensions/shortcuts` (or `chrome://extensions/shortcuts`); a key another extension already uses starts unset.
+- **Keyboard:** press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (follows **Include tab titles**), or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> to always copy with titles. A third command, **URLs only**, has no key by default. Set or change keys at `edge://extensions/shortcuts` (or `chrome://extensions/shortcuts`; in Firefox, `about:addons` → gear menu → **Manage Extension Shortcuts**); a key another extension already uses starts unset.
 - **Tab right-click menu:** choose **Copy selected tabs or this tab group URLs** (it reads **…with titles** when **Include tab titles** is ticked).
 
 The extension picks which tabs to copy in this order:
@@ -61,11 +61,19 @@ Only `http` and `https` links are accepted. If you paste more than 20 URLs, the 
 
 ## Install
 
-**From source (developer mode):**
+**Edge or Chrome, from source (developer mode):**
 
 1. Open `edge://extensions` (or `chrome://extensions`) and turn on **Developer mode**.
 2. Click **Load unpacked** and select this folder.
 3. Optionally pin the extension to the toolbar.
+
+**Firefox 140 or later, for testing:**
+
+1. Run `pwsh -File storeuild.ps1` to make `dist	ab-url-copier-firefox-<version>.zip` (Firefox needs its own manifest, which the build generates).
+2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick that zip.
+3. It stays installed until Firefox restarts.
+
+Firefox differences: the background runs as a script instead of a service worker, and the clipboard is written directly, so the `offscreen` permission and `clipboard.html` are not used.
 
 ## Permissions
 
@@ -95,7 +103,7 @@ GitHub Actions runs them on every push, and `storeuild.ps1` runs them before it
 To zip by hand instead (the same zip works for both stores):
 
 ```powershell
-Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.5.1.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
+Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.6.0.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
 ```
 
 ## License

@@ -12,6 +12,9 @@ chrome.commands.getAll().then((commands) => {
   }
 });
 
-if (!navigator.userAgent.includes("Edg/")) {
-  document.getElementById("shortcuts-page").textContent = "chrome://extensions/shortcuts";
+const page = document.getElementById("shortcuts-page");
+if (navigator.userAgent.includes("Firefox/")) {
+  page.textContent = "about:addons (gear menu, Manage Extension Shortcuts)";
+} else if (!navigator.userAgent.includes("Edg/")) {
+  page.textContent = "chrome://extensions/shortcuts";
 }

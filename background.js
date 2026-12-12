@@ -1,4 +1,6 @@
-importScripts("links.js");
+// Edge/Chrome run this as a service worker and load links.js here. Firefox runs
+// it as a background script, and its manifest lists links.js before this file.
+if (typeof importScripts === "function") importScripts("links.js");
 
 const MENU_ID = "copy-tab-group-or-selection";
 const MENU_URLS_ID = "copy-urls-only";
@@ -52,9 +54,16 @@ async function activeTabsToCopy() {
   return tabsForTarget(active);
 }
 
-// ---------- Clipboard (via offscreen document) ----------
+// ---------- Clipboard ----------
 
 async function writeClipboard(text) {
+  // Firefox: background scripts can write to the clipboard directly.
+  if (!chrome.offscreen) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  // Edge/Chrome: service workers have no clipboard, so a short-lived
+  // offscreen document does the write.
   await chrome.offscreen.createDocument({
     url: "clipboard.html",
     reasons: ["CLIPBOARD"],

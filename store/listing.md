@@ -23,7 +23,7 @@ WHY USE IT
 PRIVATE BY DESIGN
 No data collected, no tracking, no network requests. Tab addresses and titles are read only when you copy, and only go to your clipboard. Free and open source: https://github.com/snowdej/edge-tab-url-copier
 
-Every option is explained on the help page (the Help link in the extension's popup). Works in Microsoft Edge and Google Chrome.
+Every option is explained on the help page (the Help link in the extension's popup). Works in Microsoft Edge, Google Chrome and Firefox.
 
 ## What's new in 1.5.0
 
@@ -40,6 +40,19 @@ Existing behaviour is unchanged until you turn the new options on.
 - Website / homepage: https://github.com/snowdej/edge-tab-url-copier
 - Support URL: https://github.com/snowdej/edge-tab-url-copier/issues
 - Privacy policy URL: https://github.com/snowdej/edge-tab-url-copier/blob/main/PRIVACY.md
+
+## Firefox Add-ons (addons.mozilla.org)
+
+Upload `dist	ab-url-copier-firefox-<version>.zip` (not the Edge/Chrome zip).
+
+- Distribution: **On this site** (listed on addons.mozilla.org).
+- Source code: **No**. The code is not minified, bundled or generated, so reviewers can read the uploaded files directly.
+- Name, summary and description: same as above. The summary is limited to 250 characters, so the manifest one fits.
+- Categories: **Tabs** and **Productivity**.
+- Licence: **MIT**.
+- Homepage, support site and privacy policy: same links as above.
+- Data collection: declared in the manifest as none (`data_collection_permissions`), so there's nothing more to fill in.
+- Requires Firefox 140 or later (first version with both the tab groups API and the data-collection declaration).
 
 ## Chrome Web Store: Privacy practices tab
 

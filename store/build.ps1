@@ -1,5 +1,6 @@
 # Builds the store package and screenshot into dist\
 #   dist\tab-url-copier-<version>.zip   upload to Edge Add-ons and the Chrome Web Store
+#   dist\tab-url-copier-firefox-<version>.zip   upload to addons.mozilla.org
 #   dist\screenshot-1280x800.png        store listing screenshot
 # Usage: pwsh -File store\build.ps1  (or: powershell -File store\build.ps1)
 
@@ -44,6 +45,39 @@ try {
   }
 } finally { $zip.Dispose() }
 Write-Host "Zip:        $zipPath"
+
+# ---------- Firefox zip (same code, Firefox manifest) ----------
+# Firefox runs the background as scripts rather than a service worker, has no
+# offscreen API (it writes the clipboard directly), and needs an add-on id and a
+# data-collection declaration. 140 is the first version with both the tabGroups
+# API (139) and data_collection_permissions, and is an ESR release.
+
+$ff = Get-Content (Join-Path $root "manifest.json") -Raw | ConvertFrom-Json
+$ff.PSObject.Properties.Remove("minimum_chrome_version")
+$ff.permissions = @($ff.permissions | Where-Object { $_ -ne "offscreen" })
+$ff.background = [ordered]@{ scripts = @("links.js", "background.js") }
+$ff | Add-Member -NotePropertyName browser_specific_settings -NotePropertyValue ([ordered]@{
+  gecko = [ordered]@{
+    id = "group-tab-url-copier@snowdej"
+    strict_min_version = "140.0"
+    data_collection_permissions = [ordered]@{ required = @("none") }
+  }
+})
+$ffManifest = $ff | ConvertTo-Json -Depth 10
+
+$ffZipPath = Join-Path $dist "tab-url-copier-firefox-$version.zip"
+if (Test-Path $ffZipPath) { Remove-Item $ffZipPath }
+$zip = [System.IO.Compression.ZipFile]::Open($ffZipPath, "Create")
+try {
+  $entry = $zip.CreateEntry("manifest.json", "Optimal")
+  $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding $false))
+  try { $writer.Write($ffManifest) } finally { $writer.Dispose() }
+  # The offscreen clipboard page is Edge/Chrome only.
+  foreach ($f in $files | Where-Object { $_ -notin @("manifest.json", "clipboard.html", "clipboard.js") }) {
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $root $f), $f, "Optimal") | Out-Null
+  }
+} finally { $zip.Dispose() }
+Write-Host "Firefox:    $ffZipPath"
 
 # ---------- Screenshot (real popup, stubbed browser APIs) ----------
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Group & Selected Tab URL Copier",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "minimum_chrome_version": "109",
   "homepage_url": "https://github.com/snowdej/edge-tab-url-copier",
   "description": "Copy selected or grouped tab URLs, optionally with titles or as Markdown links, and open pasted link lists as tabs.",

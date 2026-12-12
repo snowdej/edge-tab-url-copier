@@ -114,9 +114,12 @@ chrome.commands.getAll().then((commands) => {
   });
   // Keys can be unset, or unavailable when another extension already uses them.
   if (set.length < SHORTCUT_LABELS.length) {
-    const scheme = navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
+    const ua = navigator.userAgent;
+    const where = ua.includes("Firefox/")
+      ? "about:addons (gear menu, Manage Extension Shortcuts)"
+      : `${ua.includes("Edg/") ? "edge" : "chrome"}://extensions/shortcuts`;
     if (set.length) hint.append(document.createElement("br"));
-    hint.append(`Set ${set.length ? "more" : "copy"} shortcuts at ${scheme}://extensions/shortcuts`);
+    hint.append(`Set ${set.length ? "more" : "copy"} shortcuts at ${where}`);
   }
   hint.hidden = false;
 });
