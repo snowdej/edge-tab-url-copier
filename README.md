@@ -53,7 +53,7 @@ The popup lets you choose Windows (CRLF) or Unix (LF) line endings. The default 
 
 ### Opening URLs
 
-1. Click the toolbar icon and paste a list of URLs, one per line. `# Title` lines are ignored, and links are picked out of Markdown, emails or whole chats (emoji, formatting marks and punctuation next to a link are left off), so a list copied with titles pastes straight back in. `www.` links work without `https://`. Each link opens once; duplicates, lines without a link, and disguised links like `https://bank.com@other.example` are skipped, and the popup says how many.
+1. Click the toolbar icon and paste a list of URLs, or any text with links in it, such as an email or a whole chat. `# Title` lines are ignored, and links are picked out of Markdown, emails or whole chats (emoji, formatting marks and punctuation next to a link are left off), so a list copied with titles pastes straight back in. `www.` links work without `https://`. Each link opens once; duplicates, lines without a link, and disguised links like `https://bank.com@other.example` are skipped, and the popup says how many.
 2. Optionally tick **Put these tabs in a new group** and name the group. If the list starts with `## Group name`, this is filled in for you.
 3. Click **Open pasted URLs**.
 

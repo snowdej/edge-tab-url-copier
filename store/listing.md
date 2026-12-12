@@ -18,7 +18,7 @@ WHY USE IT
 • Works with tab groups: copy a whole group and re-create it with its name on another computer.
 • Readable lists: optionally include page titles, as plain text or Markdown links that paste as clickable links in Notion, Obsidian, GitHub, Teams and Slack.
 • Fits how you work: toolbar button, keyboard shortcuts (Alt+Shift+C, Alt+Shift+T) or right-click any tab.
-• Forgiving paste box: picks links out of messy text and ignores title lines, so a copied list pastes straight back in.
+• Paste anything: a list, an email or a whole WhatsApp, Teams or Slack chat. Links are picked out cleanly, each opens once, and disguised links (like https://bank.com@other.example) are skipped for your safety.
 
 PRIVATE BY DESIGN
 No data collected, no tracking, no network requests. Tab addresses and titles are read only when you copy, and only go to your clipboard. Free and open source: https://github.com/snowdej/edge-tab-url-copier
