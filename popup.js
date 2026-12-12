@@ -6,15 +6,25 @@ const openButton = document.getElementById("open");
 const makeGroup = document.getElementById("make-group");
 const groupName = document.getElementById("group-name");
 const eolSelect = document.getElementById("eol");
+const titlesBox = document.getElementById("titles");
+const titleStyle = document.getElementById("title-style");
+const showBoth = document.getElementById("show-both");
+const menuMode = document.getElementById("menu-mode");
+const copyOne = document.getElementById("copy");
+const copyBoth = document.getElementById("copy-both");
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // ---------- Group name only matters when grouping ----------
 
+let groupTouched = false; // the user set the group options themselves
+
 makeGroup.addEventListener("change", () => {
+  groupTouched = true;
   groupName.disabled = !makeGroup.checked;
   if (makeGroup.checked) groupName.select();
 });
+groupName.addEventListener("input", () => { groupTouched = true; });
 
 // ---------- Line-ending preference ----------
 
@@ -26,17 +36,87 @@ eolSelect.addEventListener("change", () => {
   else chrome.storage.sync.set({ eol: eolSelect.value });
 });
 
+// ---------- Title preferences ----------
+
+// The collapsed options box says what a copy will do, so it rarely needs opening.
+function summarizeOptions() {
+  const titles = titlesBox.checked
+    ? `titles as ${titleStyle.value === "markdown" ? "Markdown" : "# lines"}`
+    : "URLs only";
+  const menu = menuMode.value === "both" ? ", 2 menu items" : "";
+  document.getElementById("options-summary").textContent = `(${titles}${menu})`;
+}
+
+function showTitleOptions() {
+  summarizeOptions();
+  copyOne.hidden = showBoth.checked;
+  copyBoth.hidden = !showBoth.checked;
+  // The style matters whenever titles can be copied.
+  titleStyle.disabled = !titlesBox.checked && !showBoth.checked && menuMode.value !== "both";
+}
+
+chrome.storage.sync.get(["titles", "titleStyle", "showBoth", "menuMode"]).then((saved) => {
+  titlesBox.checked = saved.titles === true;
+  titleStyle.value = saved.titleStyle === "markdown" ? "markdown" : "heading";
+  showBoth.checked = saved.showBoth === true;
+  menuMode.value = saved.menuMode === "both" ? "both" : "single";
+  showTitleOptions();
+});
+titlesBox.addEventListener("change", () => {
+  chrome.storage.sync.set({ titles: titlesBox.checked });
+  showTitleOptions();
+});
+titleStyle.addEventListener("change", () => {
+  chrome.storage.sync.set({ titleStyle: titleStyle.value });
+  summarizeOptions();
+});
+
+// Remember whether the options box was left open.
+const optionsBox = document.getElementById("options");
+optionsBox.open = localStorage.getItem("optionsOpen") === "1";
+optionsBox.addEventListener("toggle", () => {
+  localStorage.setItem("optionsOpen", optionsBox.open ? "1" : "0");
+});
+showBoth.addEventListener("change", () => {
+  chrome.storage.sync.set({ showBoth: showBoth.checked });
+  showTitleOptions();
+});
+menuMode.addEventListener("change", () => {
+  chrome.storage.sync.set({ menuMode: menuMode.value });
+  showTitleOptions();
+});
+
+// ---------- Help ----------
+
+document.getElementById("help").addEventListener("click", (event) => {
+  event.preventDefault();
+  chrome.tabs.create({ url: "help.html" });
+  window.close();
+});
+
 // ---------- Keyboard shortcut hint ----------
 
+const SHORTCUT_LABELS = [
+  ["copy-urls", "copy"],
+  ["copy-with-titles", "with titles"],
+  ["copy-urls-only", "URLs only"]
+];
+
 chrome.commands.getAll().then((commands) => {
-  const shortcut = commands.find((c) => c.name === "copy-urls")?.shortcut;
   const hint = document.getElementById("shortcut-hint");
-  if (shortcut) {
-    document.getElementById("shortcut").textContent = shortcut;
-  } else {
-    // The suggested key can be unavailable (e.g. taken by another extension).
+  const keyFor = (name) => commands.find((c) => c.name === name)?.shortcut;
+  const set = SHORTCUT_LABELS.filter(([name]) => keyFor(name));
+  set.forEach(([name, label], i) => {
+    if (i) hint.append(" · ");
+    const kbd = document.createElement("kbd");
+    kbd.textContent = keyFor(name);
+    hint.append(kbd, ` ${label}`);
+  });
+  // Keys can be unset, or unavailable when another extension already uses them.
+  if (set.length < SHORTCUT_LABELS.length) {
     const scheme = navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
-    hint.textContent = `Tip: set a copy shortcut at ${scheme}://extensions/shortcuts`;
+    if (set.length) hint.append(document.createElement("br"));
+    hint.append(`Set ${set.length ? "more" : "copy"} shortcuts at ${scheme}://extensions/shortcuts`);
   }
   hint.hidden = false;
 });
@@ -50,31 +130,28 @@ function resetConfirm() {
   openButton.classList.remove("confirm");
   openButton.textContent = "Open pasted URLs";
 }
-list.addEventListener("input", resetConfirm);
+list.addEventListener("input", () => {
+  resetConfirm();
+  applyGroupHeading();
+});
 
-function parseUrls() {
-  const lines = list.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (!lines.length) throw new Error("Paste at least one URL first.");
-  return lines.map((line) => {
-    let url;
-    try {
-      url = new URL(line);
-    } catch {
-      throw new Error(`Not a valid web URL: ${line}`);
-    }
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      throw new Error(`Not a valid web URL: ${line}`);
-    }
-    return url.href;
-  });
+// A list copied from a whole group starts with "## Group name": offer that
+// as the new group, unless the user already chose group options themselves.
+function applyGroupHeading() {
+  if (groupTouched) return;
+  const name = groupHeading(list.value);
+  if (!name) return;
+  makeGroup.checked = true;
+  groupName.disabled = false;
+  groupName.value = name;
 }
 
+
+
 openButton.addEventListener("click", () => {
-  let urls;
-  try {
-    urls = parseUrls();
-  } catch (error) {
-    status.textContent = error.message;
+  const { urls, skipped } = parseUrlList(list.value);
+  if (!urls.length) {
+    status.textContent = "No http or https URLs found. Paste at least one.";
     return;
   }
 
@@ -100,7 +177,8 @@ openButton.addEventListener("click", () => {
     } else if (result?.failure) {
       status.textContent = `Opened ${result.count} of ${result.total}. ${result.failure}`;
     } else if (result?.ok) {
-      status.textContent = `Opened ${plural(result.count, "tab")}.`;
+      const note = skipped ? ` Skipped ${plural(skipped, "line")} with no URL.` : "";
+      status.textContent = `Opened ${plural(result.count, "tab")}.${note}`;
     } else {
       status.textContent = result?.error || "Could not open URLs.";
     }
@@ -109,14 +187,20 @@ openButton.addEventListener("click", () => {
 
 // ---------- Copying ----------
 
-document.getElementById("copy").addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "COPY_ACTIVE_SELECTION" }, (result) => {
+// withTitles: true/false, or undefined to follow the "Include tab titles" box.
+function copy(withTitles) {
+  const titled = withTitles ?? titlesBox.checked;
+  chrome.runtime.sendMessage({ type: "COPY_ACTIVE_SELECTION", withTitles }, (result) => {
     if (chrome.runtime.lastError) {
       status.textContent = chrome.runtime.lastError.message;
     } else if (result?.ok) {
-      status.textContent = `Copied ${plural(result.count, "URL")}.`;
+      status.textContent = `Copied ${plural(result.count, "URL")}${titled ? " with titles" : ""}.`;
     } else {
       status.textContent = result?.error || "Could not copy URLs.";
     }
   });
-});
+}
+
+copyOne.addEventListener("click", () => copy());
+document.getElementById("copy-urls").addEventListener("click", () => copy(false));
+document.getElementById("copy-titles").addEventListener("click", () => copy(true));

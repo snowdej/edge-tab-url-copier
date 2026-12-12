@@ -11,11 +11,23 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 $manifest = Get-Content (Join-Path $root "manifest.json") -Raw | ConvertFrom-Json
 $version = $manifest.version
 
+# ---------- Tests (a failing test stops the build) ----------
+
+if (Get-Command node -ErrorAction SilentlyContinue) {
+  Push-Location $root
+  try {
+    node --test
+    if ($LASTEXITCODE -ne 0) { throw "Tests failed; nothing was built." }
+  } finally { Pop-Location }
+} else {
+  Write-Warning "Node.js not found: skipping tests."
+}
+
 # ---------- Zip (only files the extension needs at runtime) ----------
 
 $files = @(
   "manifest.json", "background.js", "popup.html", "popup.js",
-  "clipboard.html", "clipboard.js",
+  "clipboard.html", "clipboard.js", "help.html", "help.js", "links.js",
   "icons/icon16.png", "icons/icon32.png", "icons/icon48.png", "icons/icon128.png"
 )
 
@@ -37,19 +49,28 @@ Write-Host "Zip:        $zipPath"
 
 $popupHtml = Get-Content (Join-Path $root "popup.html") -Raw
 $popupJs   = Get-Content (Join-Path $root "popup.js") -Raw
+$linksJs   = Get-Content (Join-Path $root "links.js") -Raw
 $stubJs    = Get-Content (Join-Path $PSScriptRoot "popup-stub.js") -Raw
 
 $demoState = @'
 document.getElementById("url-list").value =
   "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons\nhttps://developer.chrome.com/docs/extensions\nhttps://learn.microsoft.com/microsoft-edge/extensions";
 document.getElementById("url-list").blur();
+document.getElementById("url-list").style.minHeight = "72px";
 document.getElementById("make-group").checked = true;
 document.getElementById("group-name").disabled = false;
 document.getElementById("group-name").value = "Extension docs";
-setTimeout(() => { document.getElementById("status").textContent = "Copied 3 URLs."; }, 50);
+// After the (stubbed) saved settings load: show the copy options with titles on.
+setTimeout(() => {
+  document.getElementById("options").open = true;
+  document.getElementById("title-style").value = "markdown";
+  document.getElementById("titles").click();
+  document.getElementById("status").textContent = "Copied 3 URLs with titles.";
+}, 50);
 '@
 
 $popupDoc = $popupHtml.
+  Replace('<script src="links.js"></script>', "<script>$linksJs</script>").
   Replace('<script src="popup.js"></script>', "<script>$popupJs</script><script>$demoState</script>").
   Replace('</head>', "<script>$stubJs</script></head>")
 $srcdoc = [System.Net.WebUtility]::HtmlEncode($popupDoc)
@@ -64,16 +85,26 @@ $browser = @(
   "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
   "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $browser) { throw "Edge or Chrome is needed to render the screenshot." }
+if (-not $browser) { throw "Edge or Chrome is needed to render the store images." }
 
-$pngPath = Join-Path $dist "screenshot-1280x800.png"
-# A fresh profile each run; a reused one can restore an older, smaller window.
-$profileDir = Join-Path ([System.IO.Path]::GetTempPath()) "tab-url-copier-shot-$([guid]::NewGuid())"
-$pageUrl = ([System.Uri]$pagePath).AbsoluteUri
-& $browser --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 `
-  --user-data-dir="$profileDir" --window-size=1280,800 --virtual-time-budget=2000 `
-  --screenshot="$pngPath" $pageUrl 2>$null | Out-Null
-if (-not (Test-Path $pngPath)) { throw "Screenshot was not created." }
+function Render-Page($page, $width, $height, $outName) {
+  $png = Join-Path $dist $outName
+  if (Test-Path $png) { Remove-Item $png }
+  # A fresh profile each run; a reused one can restore an older, smaller window.
+  $profileDir = Join-Path ([System.IO.Path]::GetTempPath()) "tab-url-copier-shot-$([guid]::NewGuid())"
+  # Light mode, whatever the system uses, so the popup matches the light browser mock-up.
+  & $browser --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 `
+    --blink-settings=preferredColorScheme=1 `
+    --user-data-dir="$profileDir" --window-size="$width,$height" --virtual-time-budget=2000 `
+    --screenshot="$png" ([System.Uri]$page).AbsoluteUri 2>$null | Out-Null
+  Remove-Item -Recurse -Force $profileDir -ErrorAction SilentlyContinue
+  if (-not (Test-Path $png)) { throw "$outName was not created." }
+  Write-Host ("{0,-12}{1}" -f "Image:", $png)
+}
+
+Render-Page $pagePath 1280 800 "screenshot-1280x800.png"
 Remove-Item $pagePath
-Remove-Item -Recurse -Force $profileDir -ErrorAction SilentlyContinue
-Write-Host "Screenshot: $pngPath"
+Render-Page (Join-Path $PSScriptRoot "tile-small.html") 440 280 "tile-small-440x280.png"
+Render-Page (Join-Path $PSScriptRoot "tile-large.html") 1400 560 "tile-large-1400x560.png"
+Copy-Item (Join-Path $root "icons/icon128.png") (Join-Path $dist "logo-128x128.png")
+Write-Host ("{0,-12}{1}" -f "Logo:", (Join-Path $dist "logo-128x128.png"))

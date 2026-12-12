@@ -1,4 +1,8 @@
+importScripts("links.js");
+
 const MENU_ID = "copy-tab-group-or-selection";
+const MENU_URLS_ID = "copy-urls-only";
+const MENU_TITLES_ID = "copy-urls-with-titles";
 
 // ---------- Settings ----------
 
@@ -9,6 +13,11 @@ async function lineEnding() {
   // No saved choice yet: match the operating system.
   const { os } = await chrome.runtime.getPlatformInfo();
   return os === "win" ? "\r\n" : "\n";
+}
+
+async function titleSettings() {
+  const { titles, titleStyle } = await chrome.storage.sync.get(["titles", "titleStyle"]);
+  return { titles: titles === true, style: titleStyle === "markdown" ? "markdown" : "heading" };
 }
 
 // ---------- Badge feedback ----------
@@ -24,15 +33,17 @@ async function flashBadge(text, color, ms) {
 
 // ---------- Choosing tabs ----------
 
+// Returns the tabs to copy, plus the group id when a whole group was chosen.
 async function tabsForTarget(targetTab) {
   const windowTabs = await chrome.tabs.query({ windowId: targetTab.windowId });
   const highlighted = windowTabs.filter((tab) => tab.highlighted);
-  if (highlighted.length > 1) return highlighted;
+  if (highlighted.length > 1) return { tabs: highlighted };
 
   if (targetTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
-    return chrome.tabs.query({ groupId: targetTab.groupId, windowId: targetTab.windowId });
+    const tabs = await chrome.tabs.query({ groupId: targetTab.groupId, windowId: targetTab.windowId });
+    return { tabs, groupId: targetTab.groupId };
   }
-  return [targetTab];
+  return { tabs: [targetTab] };
 }
 
 async function activeTabsToCopy() {
@@ -60,23 +71,30 @@ async function writeClipboard(text) {
 // Copies run one at a time, so only one offscreen document ever exists.
 let copyQueue = Promise.resolve();
 
-function copyTabs(tabs) {
+// withTitles: true/false, or undefined to use the saved setting.
+function copyTabs({ tabs, groupId }, withTitles) {
   const run = async () => {
-    // A tab that is still loading has an empty url; its address is in pendingUrl.
-    const urls = tabs.map((tab) => tab.url || tab.pendingUrl).filter(Boolean);
-    if (!urls.length) throw new Error("No copyable URLs found.");
-    await writeClipboard(urls.join(await lineEnding()));
+    const eol = await lineEnding();
+    const settings = await titleSettings();
+    const titles = withTitles ?? settings.titles;
+    let groupName;
+    if (titles && groupId !== undefined) {
+      groupName = (await chrome.tabGroups.get(groupId).catch(() => null))?.title;
+    }
+    const result = formatTabList(tabs, { withTitles: titles, style: settings.style, eol, groupName });
+    if (!result) throw new Error("No copyable URLs found.");
+    await writeClipboard(result.text);
     await flashBadge("OK", "#16803c", 1600);
-    return urls.length;
+    return result.count;
   };
   const result = copyQueue.then(run, run);
   copyQueue = result.catch(() => {});
   return result;
 }
 
-async function copyWithBadgeOnError(getTabs) {
+async function copyWithBadgeOnError(getTabs, withTitles) {
   try {
-    await copyTabs(await getTabs());
+    await copyTabs(await getTabs(), withTitles);
   } catch (error) {
     console.error("Could not copy tab URLs:", error);
     await flashBadge("!", "#b42318", 2600);
@@ -142,21 +160,66 @@ async function openUrls(urls, makeGroup, groupTitle) {
 
 // ---------- Wiring ----------
 
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: MENU_ID,
-    title: "Copy selected tabs or this tab group URLs",
-    contexts: ["tab"]
-  });
+// One menu item that follows the "titles" setting, or two explicit ones.
+// (With two or more items the browser puts them in a submenu; it can't be avoided.)
+async function buildMenus() {
+  const { menuMode, titles } = await chrome.storage.sync.get(["menuMode", "titles"]);
+  await chrome.contextMenus.removeAll();
+  if (menuMode === "both") {
+    chrome.contextMenus.create({
+      id: MENU_URLS_ID,
+      title: "Copy selected tabs or this tab group URLs",
+      contexts: ["tab"]
+    });
+    chrome.contextMenus.create({
+      id: MENU_TITLES_ID,
+      title: "Copy selected tabs or this tab group with titles",
+      contexts: ["tab"]
+    });
+  } else {
+    // The label says what the single item will do.
+    chrome.contextMenus.create({
+      id: MENU_ID,
+      title: titles === true
+        ? "Copy selected tabs or this tab group with titles"
+        : "Copy selected tabs or this tab group URLs",
+      contexts: ["tab"]
+    });
+  }
+}
+
+// Rebuilds run one at a time, so quick toggling can't create duplicate ids.
+let menuQueue = Promise.resolve();
+function rebuildMenus() {
+  menuQueue = menuQueue.then(buildMenus).catch((error) => console.error("Menu rebuild failed:", error));
+}
+
+chrome.runtime.onInstalled.addListener(rebuildMenus);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && ("menuMode" in changes || "titles" in changes)) rebuildMenus();
 });
+
+const MENU_TITLE_CHOICE = {
+  [MENU_ID]: undefined, // follow the setting
+  [MENU_URLS_ID]: false,
+  [MENU_TITLES_ID]: true
+};
 
 chrome.contextMenus.onClicked.addListener((info, clickedTab) => {
-  if (info.menuItemId !== MENU_ID || !clickedTab) return;
-  copyWithBadgeOnError(() => tabsForTarget(clickedTab));
+  if (!(info.menuItemId in MENU_TITLE_CHOICE) || !clickedTab) return;
+  copyWithBadgeOnError(() => tabsForTarget(clickedTab), MENU_TITLE_CHOICE[info.menuItemId]);
 });
 
+const COMMAND_TITLE_CHOICE = {
+  "copy-urls": undefined, // follow the setting
+  "copy-urls-only": false,
+  "copy-with-titles": true
+};
+
 chrome.commands.onCommand.addListener((command) => {
-  if (command === "copy-urls") copyWithBadgeOnError(activeTabsToCopy);
+  if (command in COMMAND_TITLE_CHOICE) {
+    copyWithBadgeOnError(activeTabsToCopy, COMMAND_TITLE_CHOICE[command]);
+  }
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -164,8 +227,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || message?.target === "offscreen") return;
 
   if (message?.type === "COPY_ACTIVE_SELECTION") {
+    const withTitles = typeof message.withTitles === "boolean" ? message.withTitles : undefined;
     activeTabsToCopy()
-      .then(copyTabs)
+      .then((tabs) => copyTabs(tabs, withTitles))
       .then((count) => sendResponse({ ok: true, count }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;

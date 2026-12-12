@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Group & Selected Tab URL Copier",
-  "version": "1.4.0",
-  "description": "Copy selected/group tab URLs to the clipboard or open pasted URL lists.",
+  "version": "1.5.0",
+  "minimum_chrome_version": "109",
+  "homepage_url": "https://github.com/snowdej/edge-tab-url-copier",
+  "description": "Copy selected or grouped tab URLs, optionally with titles or as Markdown links, and open pasted link lists as tabs.",
   "permissions": ["tabs", "tabGroups", "contextMenus", "clipboardWrite", "offscreen", "storage"],
   "background": { "service_worker": "background.js" },
   "icons": {
@@ -22,7 +24,14 @@
   "commands": {
     "copy-urls": {
       "suggested_key": { "default": "Alt+Shift+C" },
-      "description": "Copy selected tabs or the active tab group"
+      "description": "Copy selected tabs or the active tab group (follows the titles setting)"
+    },
+    "copy-with-titles": {
+      "suggested_key": { "default": "Alt+Shift+T" },
+      "description": "Copy selected tabs or the active tab group with titles"
+    },
+    "copy-urls-only": {
+      "description": "Copy selected tabs or the active tab group, URLs only"
     }
   }
 }

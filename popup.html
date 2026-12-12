@@ -6,9 +6,10 @@
   <title>Tab URL Copier</title>
   <style>
     body { font: 14px Segoe UI, sans-serif; width: 340px; margin: 14px; color: #1b1b1b; }
-    h1 { font-size: 16px; margin: 0 0 8px; }
+    h1 { font-size: 16px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+    #help { font-size: 12px; font-weight: normal; color: #2f6fb5; }
     p { margin: 0 0 10px; color: #555; line-height: 1.4; }
-    textarea { box-sizing: border-box; width: 100%; min-height: 125px; resize: vertical; font: 12px Consolas, monospace; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 90px; resize: vertical; font: 12px Consolas, monospace; }
     button { width: 100%; margin-top: 8px; padding: 8px; cursor: pointer; }
     button.confirm { background: #fff4ce; border: 1px solid #c19c00; }
     label { display: block; margin-top: 9px; }
@@ -17,18 +18,59 @@
     #status { min-height: 18px; margin-top: 8px; color: #333; }
     hr { border: 0; border-top: 1px solid #ddd; margin: 12px 0 4px; }
     .small { font-size: 12px; color: #666; }
+    [hidden] { display: none !important; }
+    .row { display: flex; gap: 6px; }
+    .row button { flex: 1; }
+    .indent { margin-left: 22px; }
+    select:disabled { opacity: 0.5; }
+    details { margin-top: 10px; border: 1px solid #e3e3e3; border-radius: 6px; padding: 6px 10px 8px; }
+    summary { cursor: pointer; font-size: 12px; color: #333; }
+    #options-summary { color: #888; }
+    details label:first-of-type { margin-top: 6px; }
     kbd { font: 11px Consolas, monospace; border: 1px solid #ccc; border-radius: 3px; padding: 0 3px; }
+    /* Follow the system light/dark setting; native controls adapt via color-scheme. */
+    :root { color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #202124; color: #e8eaed; }
+      p { color: #b0b4ba; }
+      .small, #options-summary { color: #9aa0a6; }
+      summary, #status { color: #d0d3d8; }
+      #help { color: #8ab4f8; }
+      hr, details { border-color: #3c4043; }
+      button.confirm { background: #4a3f12; border-color: #c19c00; color: #fff4ce; }
+      kbd { border-color: #5f6368; }
+    }
   </style>
 </head>
 <body>
-  <h1>Tab URL Copier</h1>
-  <p>Paste one URL per line, then open them as tabs.</p>
-  <textarea id="url-list" autofocus placeholder="https://example.com&#10;https://example.org"></textarea>
+  <h1>Tab URL Copier <a href="help.html" id="help">Help</a></h1>
+  <p>Paste links to open as tabs. # lines are skipped.</p>
+  <textarea id="url-list" autofocus placeholder="# Example&#10;https://example.com&#10;https://example.org"></textarea>
   <label><input type="checkbox" id="make-group"> Put these tabs in a new group</label>
   <input id="group-name" type="text" value="Pasted links" aria-label="New tab group name" disabled>
   <button id="open">Open pasted URLs</button>
   <hr>
   <button id="copy">Copy selected tabs or active group</button>
+  <div class="row" id="copy-both" hidden>
+    <button id="copy-urls">Copy URLs</button>
+    <button id="copy-titles">Copy with titles</button>
+  </div>
+  <details id="options">
+  <summary>Copy options <span id="options-summary"></span></summary>
+  <label class="small"><input type="checkbox" id="titles"> Include tab titles</label>
+  <label class="small indent">Title style:
+    <select id="title-style">
+      <option value="heading"># Title above each URL</option>
+      <option value="markdown">Markdown list - [Title](url)</option>
+    </select>
+  </label>
+  <label class="small"><input type="checkbox" id="show-both"> Show both copy buttons</label>
+  <label class="small">Right-click menu:
+    <select id="menu-mode">
+      <option value="single">One item (follows titles)</option>
+      <option value="both">Two items (in a submenu)</option>
+    </select>
+  </label>
   <label class="small">Line endings when copying:
     <select id="eol">
       <option value="auto">Match my system</option>
@@ -36,8 +78,10 @@
       <option value="lf">Unix (LF)</option>
     </select>
   </label>
+  </details>
   <div id="status" role="status" aria-live="polite"></div>
-  <p class="small" id="shortcut-hint" hidden>Shortcut: <kbd id="shortcut"></kbd></p>
+  <p class="small" id="shortcut-hint" hidden></p>
+  <script src="links.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

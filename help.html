@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tab URL Copier help</title>
+  <style>
+    body { font: 15px/1.55 "Segoe UI", sans-serif; color: #1b1b1b; max-width: 760px; margin: 32px auto; padding: 0 20px; }
+    h1 { font-size: 26px; margin: 0 0 4px; display: flex; align-items: center; gap: 12px; }
+    h1 img { width: 32px; height: 32px; }
+    h2 { font-size: 19px; margin: 32px 0 8px; padding-top: 12px; border-top: 1px solid #e3e3e3; }
+    h3 { font-size: 15px; margin: 20px 0 4px; }
+    p, ul, ol { margin: 0 0 10px; }
+    li { margin-bottom: 4px; }
+    .lead { color: #555; margin-bottom: 20px; }
+    pre { background: #f4f6f8; border-radius: 6px; padding: 10px 12px; font: 13px Consolas, monospace; overflow-x: auto; margin: 6px 0 12px; }
+    code, kbd { font: 13px Consolas, monospace; }
+    kbd { border: 1px solid #ccc; border-radius: 3px; padding: 0 4px; background: #fafafa; }
+    table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
+    th { background: #f4f6f8; font-weight: 600; }
+    .note { background: #f0f6ff; border-left: 3px solid #2f6fb5; padding: 8px 12px; margin: 8px 0 14px; }
+    nav a { margin-right: 14px; }
+    :root { color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #202124; color: #e8eaed; }
+      .lead { color: #b0b4ba; }
+      a { color: #8ab4f8; }
+      h2, th, td { border-color: #3c4043; }
+      pre, th { background: #2d2e31; }
+      kbd { background: #2d2e31; border-color: #5f6368; }
+      .note { background: #1f2a3a; border-left-color: #8ab4f8; }
+    }
+  </style>
+</head>
+<body>
+  <h1><img src="icons/icon48.png" alt="">Tab URL Copier help</h1>
+  <p class="lead">Copy the URLs of your tabs, with or without their titles, and open pasted lists of links as tabs.</p>
+  <nav>
+    <a href="#copying">Copying</a>
+    <a href="#options">Copy options</a>
+    <a href="#shortcuts">Shortcuts</a>
+    <a href="#menu">Right-click menu</a>
+    <a href="#opening">Opening links</a>
+    <a href="#recipes">Common setups</a>
+  </nav>
+
+  <h2 id="copying">Copying tabs</h2>
+  <p>There are three ways to copy: the <b>Copy</b> button in the popup, a <a href="#shortcuts">keyboard shortcut</a>, or the <a href="#menu">tab right-click menu</a>. Each one picks tabs the same way:</p>
+  <ol>
+    <li>If several tabs are highlighted (Ctrl- or Shift-click on tabs), it copies those.</li>
+    <li>Otherwise, if the tab is in a tab group, it copies the whole group.</li>
+    <li>Otherwise, it copies just that tab.</li>
+  </ol>
+  <p>The toolbar icon briefly shows <b>OK</b> when the copy worked, or <b>!</b> if it didn't.</p>
+
+  <h2 id="options">Copy options</h2>
+  <p>Click the toolbar icon, then <b>Copy options</b> to open them. While they're closed, the line shows the current setup, for example <i>(titles as Markdown)</i>. They're saved automatically and sync with your browser profile.</p>
+
+  <h3>Include tab titles</h3>
+  <p>Off (the default): one URL per line.</p>
+  <pre>https://www.youtube.com/watch?v=abc123
+https://example.com/article</pre>
+  <p>On: each URL comes with its tab's title. When you copy a whole tab group, the list also starts with the group's name as a <code>## Group name</code> line.</p>
+  <p>This setting decides what the main <b>Copy</b> button, <kbd>Alt+Shift+C</kbd> and the single right-click item do. The other buttons and shortcuts below always do the same thing, whatever this is set to.</p>
+
+  <h3>Title style</h3>
+  <table>
+    <tr><th>Style</th><th>Looks like</th><th>Good for</th></tr>
+    <tr>
+      <td># Title above each URL</td>
+      <td><pre>## Research
+
+# Video title
+https://www.youtube.com/watch?v=abc123
+
+# Article title
+https://example.com/article</pre></td>
+      <td>Plain-text notes, emails, pasting back into this extension. A blank line separates each tab.</td>
+    </tr>
+    <tr>
+      <td>Markdown list</td>
+      <td><pre>## Research
+
+- [Video title](https://www.youtube.com/watch?v=abc123)
+- [Article title](https://example.com/article)</pre></td>
+      <td>Notion, Obsidian, GitHub, Teams, Slack and other apps that turn Markdown into clickable links. Each tab is a bullet, so every link gets its own line.</td>
+    </tr>
+  </table>
+
+  <h3>Show both copy buttons</h3>
+  <p>Replaces the single <b>Copy</b> button in the popup with two: <b>Copy URLs</b> and <b>Copy with titles</b>. This only changes the popup.</p>
+
+  <h3>Line endings when copying</h3>
+  <p><b>Match my system</b> uses Windows line endings (CRLF) on Windows and Unix ones (LF) elsewhere. Change it if the app you paste into puts everything on one line or adds blank lines.</p>
+
+  <h2 id="shortcuts">Keyboard shortcuts</h2>
+  <table>
+    <tr><th>Command</th><th>Default key</th><th>Your key</th><th>What it does</th></tr>
+    <tr><td>Copy</td><td><kbd>Alt+Shift+C</kbd></td><td data-command="copy-urls"></td><td>Follows <b>Include tab titles</b></td></tr>
+    <tr><td>Copy with titles</td><td><kbd>Alt+Shift+T</kbd></td><td data-command="copy-with-titles"></td><td>Always includes titles, in your title style</td></tr>
+    <tr><td>Copy URLs only</td><td>none</td><td data-command="copy-urls-only"></td><td>Always bare URLs</td></tr>
+  </table>
+  <p>To set or change a key, go to <code id="shortcuts-page">edge://extensions/shortcuts</code> and paste that address into the address bar (browsers don't let pages link to it). If another extension already uses a key, the browser leaves that command without one, so set a different key there.</p>
+
+  <h2 id="menu">Right-click menu</h2>
+  <p>Right-click any tab to copy from the menu. Pick a layout under <b>Right-click menu</b> in the popup:</p>
+  <table>
+    <tr><th>Setting</th><th>What you see</th></tr>
+    <tr><td>One item (follows titles), the default</td><td>A single item, right in the menu. It follows <b>Include tab titles</b>, and its label says which it will do: <i>…URLs</i> or <i>…with titles</i>.</td></tr>
+    <tr><td>Two items (in a submenu)</td><td><i>…URLs</i> and <i>…with titles</i>, so you can choose each time. They're inside a submenu under the extension's name.</td></tr>
+  </table>
+  <div class="note">Why a submenu? Edge and Chrome let each extension put only one item directly in the menu. With two or more, the browser always groups them under the extension's name, and extensions can't change that. To get both choices without the submenu, see <a href="#recipes">Common setups</a>.</div>
+
+  <h2 id="opening">Opening a list of links</h2>
+  <ol>
+    <li>Click the toolbar icon and paste your list into the box.</li>
+    <li>Optionally tick <b>Put these tabs in a new group</b> and give the group a name.</li>
+    <li>Click <b>Open pasted URLs</b>.</li>
+  </ol>
+  <p>The box is forgiving, so a list copied with titles can be pasted straight back in:</p>
+  <ul>
+    <li>Lines starting with <code>#</code> (titles) are ignored.</li>
+    <li>A first line like <code>## Research</code> ticks <b>Put these tabs in a new group</b> and names the group, unless you've already set the group options yourself.</li>
+    <li>URLs are picked out of Markdown links and out of lines with other text, such as <code>Watch this: https://…</code>.</li>
+    <li>Lines with no URL are skipped, and the popup tells you how many it skipped.</li>
+    <li>Only <code>http</code> and <code>https</code> links open.</li>
+    <li>More than 20 links? The button asks you to click again to confirm.</li>
+  </ul>
+  <p>New tabs open next to the current tab, or after its whole group if it's in one.</p>
+
+  <h2 id="recipes">Common setups</h2>
+  <table>
+    <tr><th>I want…</th><th>Set this up</th></tr>
+    <tr><td>Just URLs, like before</td><td>Nothing to change. These are the defaults.</td></tr>
+    <tr><td>Titles every time</td><td>Tick <b>Include tab titles</b>. The button, <kbd>Alt+Shift+C</kbd> and the right-click item all include titles.</td></tr>
+    <tr><td>Both choices, right-clicking only</td><td>Set <b>Right-click menu</b> to <b>Two items</b> (they appear in a submenu).</td></tr>
+    <tr><td>Both choices, no submenu</td><td>Keep <b>One item</b> in the menu for plain URLs, and press <kbd>Alt+Shift+T</kbd> when you want titles.</td></tr>
+    <tr><td>Both choices in the popup</td><td>Tick <b>Show both copy buttons</b>.</td></tr>
+    <tr><td>Links that paste as clickable text in Notion, Obsidian or Slack</td><td>Set <b>Title style</b> to <b>Markdown list</b>.</td></tr>
+  </table>
+
+  <h2>Privacy</h2>
+  <p>No network requests and no tracking. The extension reads tab addresses and titles only when you copy, and it never reads your clipboard. The only data it stores is the options above.</p>
+
+  <h2>Source code and support</h2>
+  <p>This extension is open source under the MIT licence. Read the code, suggest a feature or report a problem on GitHub:</p>
+  <ul>
+    <li><a href="https://github.com/snowdej/edge-tab-url-copier" target="_blank" rel="noopener">Source code</a></li>
+    <li><a href="https://github.com/snowdej/edge-tab-url-copier/issues" target="_blank" rel="noopener">Report a problem or suggest a feature</a></li>
+  </ul>
+  <p>The official extension is published by <b>snowdej</b> and is always free. A copy under this name or icon from another publisher, or one that charges money, isn't from me. Please report it to the store.</p>
+
+  <script src="help.js"></script>
+</body>
+</html>
