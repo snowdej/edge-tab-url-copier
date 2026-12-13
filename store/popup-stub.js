@@ -7,5 +7,10 @@ window.chrome = {
     { name: "copy-with-titles", shortcut: "Alt+Shift+T" },
     { name: "copy-urls-only", shortcut: "" }
   ] },
-  runtime: { lastError: null, sendMessage: (_msg, cb) => cb && cb({ ok: true, count: 3 }) }
+  runtime: {
+    lastError: null,
+    sendMessage: (msg, cb) => cb && cb(msg.type === "DESCRIBE_TARGET"
+      ? { ok: true, kind: "group", count: 3, groupName: "Research" }
+      : { ok: true, count: 3 })
+  }
 };

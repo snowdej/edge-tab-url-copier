@@ -18,12 +18,21 @@ WHY USE IT
 • Works with tab groups: copy a whole group and re-create it with its name on another computer.
 • Readable lists: optionally include page titles, as plain text or Markdown links that paste as clickable links in Notion, Obsidian, GitHub, Teams and Slack.
 • Fits how you work: toolbar button, keyboard shortcuts (Alt+Shift+C, Alt+Shift+T) or right-click any tab.
-• Paste anything: a list, an email or a whole WhatsApp, Teams or Slack chat. Links are picked out cleanly, each opens once, and disguised links (like https://bank.com@other.example) are skipped for your safety.
+• Paste anything: a list, an email or a whole WhatsApp, Teams or Slack chat. Links are picked out cleanly and can be previewed and copied as a tidy list, each opens once, and disguised links (like https://bank.com@other.example) are skipped for your safety.
 
 PRIVATE BY DESIGN
 No data collected, no tracking, no network requests. Tab addresses and titles are read only when you copy, and only go to your clipboard. Free and open source: https://github.com/snowdej/edge-tab-url-copier
 
 Every option is explained on the help page (the Help link in the extension's popup). Works in Microsoft Edge, Google Chrome and Firefox.
+
+## What's new in 1.7.0
+
+• Preview: turn a pasted chat or messy list into a clean list of links in your copy format, then copy it. Duplicates and suspicious links are removed; titles in the pasted text are kept.
+• Copy tabs from several groups at once: each group's name is kept, and pasting the list re-creates every group.
+• Group names are kept when you copy just some tabs of a group.
+• Right-clicking a tab outside your current selection copies that tab or its group, not the old selection.
+• The copy button says what it will copy (a group, selected tabs or this tab), and tells you when a group name was left out.
+• Shorter right-click label: Copy tab URLs.
 
 ## What's new in 1.6.1
 
@@ -74,7 +83,7 @@ Copy the URLs (and optionally titles) of selected tabs or a tab group to the cli
 |---|---|
 | `tabs` | Copying tab addresses is the extension's core feature. Chrome only exposes Tab.url, Tab.pendingUrl and Tab.title with the "tabs" permission; without it the tabs returned by chrome.tabs.query have no URL or title, so there would be nothing to copy. These fields are read in background.js (copyTabs) only when the user clicks copy, uses the shortcut or the tab right-click menu, and only for the selected tabs or tab group. They go to the user's clipboard and nowhere else. |
 | `tabGroups` | Copy a whole tab group (and its name), and put opened tabs into a new named group when the user asks. |
-| `contextMenus` | Add the "Copy selected tabs or this tab group" item to the tab right-click menu. |
+| `contextMenus` | Add the "Copy tab URLs" item to the tab right-click menu. |
 | `clipboardWrite` | Write the copied list to the clipboard when the user triggers a copy. The clipboard is never read. |
 | `offscreen` | Manifest V3 service workers can't use the clipboard, so a short-lived offscreen document writes the text and is closed straight away. |
 | `storage` | Save the user's copy options (line endings, titles, title style, button and menu layout). |

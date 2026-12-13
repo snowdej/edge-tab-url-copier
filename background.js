@@ -35,23 +35,46 @@ async function flashBadge(text, color, ms) {
 
 // ---------- Choosing tabs ----------
 
-// Returns the tabs to copy, plus the group id when a whole group was chosen.
+// Returns the tabs to copy, and which rule picked them (kind: "selection",
+// "group" or "tab"). Each tab's groupId says which group it is in.
 async function tabsForTarget(targetTab) {
   const windowTabs = await chrome.tabs.query({ windowId: targetTab.windowId });
   const highlighted = windowTabs.filter((tab) => tab.highlighted);
-  if (highlighted.length > 1) return { tabs: highlighted };
+  // A selection counts only if it includes the tab acted on: right-clicking a
+  // tab outside the selection copies that tab (or its group), not the selection.
+  if (highlighted.length > 1 && highlighted.some((tab) => tab.id === targetTab.id)) {
+    return { tabs: highlighted, kind: "selection" };
+  }
 
   if (targetTab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
     const tabs = await chrome.tabs.query({ groupId: targetTab.groupId, windowId: targetTab.windowId });
-    return { tabs, groupId: targetTab.groupId };
+    return { tabs, kind: "group" };
   }
-  return { tabs: [targetTab] };
+  return { tabs: [targetTab], kind: "tab" };
 }
 
 async function activeTabsToCopy() {
   const active = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   if (!active) throw new Error("No active tab found.");
   return tabsForTarget(active);
+}
+
+const inAGroup = (id) => id !== undefined && id !== chrome.tabGroups.TAB_GROUP_ID_NONE;
+
+// Names of the groups the tabs are in, by group id ("" for a group with no name).
+async function groupNamesOf(tabs) {
+  const names = {};
+  for (const id of new Set(tabs.map((tab) => tab.groupId).filter(inAGroup))) {
+    names[id] = (await chrome.tabGroups.get(id).catch(() => null))?.title || "";
+  }
+  return names;
+}
+
+// What a copy would take right now, for the popup's button label.
+async function describeTarget() {
+  const { tabs, kind } = await activeTabsToCopy();
+  const names = Object.values(await groupNamesOf(tabs));
+  return { kind, count: tabs.length, groupName: kind === "group" ? names[0] : undefined };
 }
 
 // ---------- Clipboard ----------
@@ -81,23 +104,24 @@ async function writeClipboard(text) {
 let copyQueue = Promise.resolve();
 
 // withTitles: true/false, or undefined to use the saved setting.
-function copyTabs({ tabs, groupId }, withTitles) {
+function copyTabs({ tabs }, withTitles) {
   const run = async () => {
     const eol = await lineEnding();
     const settings = await titleSettings();
     const titles = withTitles ?? settings.titles;
-    let groupName;
-    if (titles && groupId !== undefined) {
-      groupName = (await chrome.tabGroups.get(groupId).catch(() => null))?.title;
-    }
+    // The name of every group the tabs are in (a whole group, part of one, or
+    // a selection across several). Names are only written with titles.
+    const groupNames = await groupNamesOf(tabs);
     // Tab url, pendingUrl and title are only visible with the "tabs" permission,
-    // which is why the extension requests it. Only these three fields are used.
-    const copied = tabs.map((tab) => ({ url: tab.url, pendingUrl: tab.pendingUrl, title: tab.title }));
-    const result = formatTabList(copied, { withTitles: titles, style: settings.style, eol, groupName });
+    // which is why the extension requests it. Only these fields are used.
+    const copied = tabs.map((tab) => ({ url: tab.url, pendingUrl: tab.pendingUrl, title: tab.title, groupId: tab.groupId }));
+    const result = formatTabsByGroup(copied, { withTitles: titles, style: settings.style, eol, groupNames });
     if (!result) throw new Error("No copyable URLs found.");
     await writeClipboard(result.text);
     await flashBadge("OK", "#16803c", 1600);
-    return result.count;
+    // A URLs-only copy leaves group names out; the popup says so.
+    const groupLeftOut = !titles && Object.values(groupNames).some(Boolean);
+    return { count: result.count, groupLeftOut };
   };
   const result = copyQueue.then(run, run);
   copyQueue = result.catch(() => {});
@@ -115,15 +139,23 @@ async function copyWithBadgeOnError(getTabs, withTitles) {
 
 // ---------- Opening pasted URLs ----------
 
-async function openUrls(urls, makeGroup, groupTitle) {
-  if (!Array.isArray(urls) || urls.length === 0) throw new Error("No URLs to open.");
-  const safeUrls = urls.map((value) => {
-    const url = new URL(value);
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      throw new Error(`Only http and https URLs are allowed: ${value}`);
-    }
-    return url.href;
-  });
+// sections: [{ urls, group, title }], opened in order. Each section with
+// group: true becomes a tab group named title; the others stay out of groups.
+async function openUrls(sections) {
+  if (!Array.isArray(sections)) throw new Error("No URLs to open.");
+  const safeSections = sections.map((section) => ({
+    group: section?.group === true,
+    title: (typeof section?.title === "string" ? section.title : "").trim() || "Pasted links",
+    urls: (Array.isArray(section?.urls) ? section.urls : []).map((value) => {
+      const url = new URL(value);
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        throw new Error(`Only http and https URLs are allowed: ${value}`);
+      }
+      return url.href;
+    })
+  })).filter((section) => section.urls.length);
+  const total = safeSections.reduce((sum, section) => sum + section.urls.length, 0);
+  if (!total) throw new Error("No URLs to open.");
 
   const activeTab = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   const windowId = activeTab?.windowId;
@@ -137,37 +169,41 @@ async function openUrls(urls, makeGroup, groupTitle) {
       index = Math.max(...groupTabs.map((tab) => tab.index)) + 1;
     }
   }
-  const openedTabs = [];
+  let count = 0;
   let failure;
+  let firstTabId;
 
   // Keep the popup alive while tabs are created; activate the first one only at the end.
-  for (const url of safeUrls) {
-    const options = { url, active: false };
-    if (windowId !== undefined) options.windowId = windowId;
-    if (index !== undefined) options.index = index++;
-    try {
-      openedTabs.push(await chrome.tabs.create(options));
-    } catch (error) {
-      failure = `Stopped at ${url}: ${error.message}`;
-      break;
+  for (const section of safeSections) {
+    const tabIds = [];
+    for (const url of section.urls) {
+      const options = { url, active: false };
+      if (windowId !== undefined) options.windowId = windowId;
+      if (index !== undefined) options.index = index++;
+      try {
+        tabIds.push((await chrome.tabs.create(options)).id);
+      } catch (error) {
+        failure = `Stopped at ${url}: ${error.message}`;
+        break;
+      }
     }
-  }
-
-  // Tidy up whatever did open, even after a failure.
-  const tabIds = openedTabs.map((tab) => tab.id);
-  if (tabIds.length) {
-    if (makeGroup) {
-      const groupId = await chrome.tabs.group({ tabIds });
-      const title = (groupTitle || "").trim() || "Pasted links";
-      await chrome.tabGroups.update(groupId, { title });
-    } else {
-      // Explicitly keep pasted tabs out of any group Edge may have inherited.
-      await chrome.tabs.ungroup(tabIds);
+    // Tidy up whatever did open, even after a failure.
+    if (tabIds.length) {
+      if (section.group) {
+        const groupId = await chrome.tabs.group({ tabIds, ...(windowId !== undefined && { createProperties: { windowId } }) });
+        await chrome.tabGroups.update(groupId, { title: section.title });
+      } else {
+        // Explicitly keep pasted tabs out of any group Edge may have inherited.
+        await chrome.tabs.ungroup(tabIds);
+      }
+      firstTabId ??= tabIds[0];
+      count += tabIds.length;
     }
-    await chrome.tabs.update(tabIds[0], { active: true });
+    if (failure) break;
   }
+  if (firstTabId !== undefined) await chrome.tabs.update(firstTabId, { active: true });
 
-  return { count: openedTabs.length, total: safeUrls.length, failure };
+  return { count, total, failure };
 }
 
 // ---------- Wiring ----------
@@ -180,12 +216,12 @@ async function buildMenus() {
   if (menuMode === "both") {
     chrome.contextMenus.create({
       id: MENU_URLS_ID,
-      title: "Copy selected tabs or this tab group URLs",
+      title: "Copy tab URLs",
       contexts: ["tab"]
     });
     chrome.contextMenus.create({
       id: MENU_TITLES_ID,
-      title: "Copy selected tabs or this tab group with titles",
+      title: "Copy tab URLs with titles",
       contexts: ["tab"]
     });
   } else {
@@ -193,8 +229,8 @@ async function buildMenus() {
     chrome.contextMenus.create({
       id: MENU_ID,
       title: titles === true
-        ? "Copy selected tabs or this tab group with titles"
-        : "Copy selected tabs or this tab group URLs",
+        ? "Copy tab URLs with titles"
+        : "Copy tab URLs",
       contexts: ["tab"]
     });
   }
@@ -242,12 +278,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const withTitles = typeof message.withTitles === "boolean" ? message.withTitles : undefined;
     activeTabsToCopy()
       .then((tabs) => copyTabs(tabs, withTitles))
-      .then((count) => sendResponse({ ok: true, count }))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message?.type === "DESCRIBE_TARGET") {
+    describeTarget()
+      .then((target) => sendResponse({ ok: true, ...target }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
   if (message?.type === "OPEN_URL_LIST") {
-    openUrls(message.urls, message.makeGroup, message.groupTitle)
+    // Either sections (a list with several groups) or one list of urls.
+    const sections = Array.isArray(message.sections)
+      ? message.sections
+      : [{ urls: message.urls, group: message.makeGroup === true, title: message.groupTitle }];
+    openUrls(sections)
       .then((result) => sendResponse({ ok: !result.failure, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;

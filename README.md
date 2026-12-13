@@ -13,9 +13,9 @@ No network requests, no tracking, no data stored except your copy preferences.
 
 Use any of these three ways to copy:
 
-- **Toolbar popup:** click **Copy selected tabs or active group**.
+- **Toolbar popup:** click the copy button. Its label says what it will copy, for example **Copy group “Research” (5 tabs)**, **Copy 3 selected tabs** or **Copy this tab**.
 - **Keyboard:** press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (follows **Include tab titles**), or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> to always copy with titles. A third command, **URLs only**, has no key by default. Set or change keys at `edge://extensions/shortcuts` (or `chrome://extensions/shortcuts`; in Firefox, `about:addons` → gear menu → **Manage Extension Shortcuts**); a key another extension already uses starts unset.
-- **Tab right-click menu:** choose **Copy selected tabs or this tab group URLs** (it reads **…with titles** when **Include tab titles** is ticked).
+- **Tab right-click menu:** choose **Copy tab URLs** (it reads **Copy tab URLs with titles** when **Include tab titles** is ticked).
 
 The extension picks which tabs to copy in this order:
 
@@ -38,7 +38,7 @@ https://example.com/article
 - [Another tab](https://example.com/article)
 ```
 
-`# Title` entries are separated by a blank line. Markdown entries form a bulleted list, so Markdown apps show one link per line. When you copy a whole tab group with titles, the list starts with a `## Group name` line and a blank line.
+`# Title` entries are separated by a blank line. Markdown entries form a bulleted list, so Markdown apps show one link per line. When you copy a tab group (or some of its tabs) with titles, the list starts with a `## Group name` line and a blank line. Tabs selected across several groups get one `## Name` section per group, with tabs in no group first.
 
 Tick **Show both copy buttons** to get **Copy URLs** and **Copy with titles** side by side in the popup.
 
@@ -54,8 +54,10 @@ The popup lets you choose Windows (CRLF) or Unix (LF) line endings. The default 
 ### Opening URLs
 
 1. Click the toolbar icon and paste a list of URLs, or any text with links in it, such as an email or a whole chat. `# Title` lines are ignored, and links are picked out of Markdown, emails or whole chats (emoji, formatting marks and punctuation next to a link are left off), so a list copied with titles pastes straight back in. `www.` links work without `https://`. Each link opens once; duplicates, lines without a link, and disguised links like `https://bank.com@other.example` are skipped, and the popup says how many.
-2. Optionally tick **Put these tabs in a new group** and name the group. If the list starts with `## Group name`, this is filled in for you.
+2. Optionally tick **Put these tabs in a new group** and name the group. If the list starts with `## Group name`, this is filled in for you. A list copied across several groups (one `## Name` section each) shows an extra **Keep the groups from the list** tick box (on by default): each section opens as its own named group. Untick it to use the single-group option as usual.
 3. Click **Open pasted URLs**.
+
+**Preview** shows the links as a clean list in your copy format (titles, style and group heading as set in the copy options), without duplicates, suspicious links or the text around them, with a **Copy this list** button. Titles are kept when the pasted text had them (`# Title` lines or Markdown links). Your pasted text is not changed; **Edit** brings it back.
 
 Only `http` and `https` links are accepted. If you paste more than 20 URLs, the button asks you to confirm. Tabs open next to the current tab, or after its whole group if it's in one.
 
@@ -103,7 +105,7 @@ GitHub Actions runs them on every push, and `storeuild.ps1` runs them before it
 To zip by hand instead (the same zip works for both stores):
 
 ```powershell
-Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.6.1.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
+Compress-Archive -Force -DestinationPath ..\tab-url-copier-1.7.0.zip -Path manifest.json,background.js,popup.html,popup.js,clipboard.html,clipboard.js,help.html,help.js,links.js,icons
 ```
 
 ## License
@@ -117,4 +119,7 @@ The MIT licence covers the code only. The name **Group & Selected Tab URL Copier
 The official versions are published by **snowdej**, are always free, and are linked from this repository.
 
 - Microsoft Edge: [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/group-selected-tab-url-/dmjoipnlcagcfakhaodcokngeelbpcdc)
-- Google Chrome and Firefox: in review Any copy that charges money, asks for extra permissions, or uses this name or icon from another publisher is not from me. Please report it using the store's **Report abuse** option, and [open an issue](https://github.com/snowdej/edge-tab-url-copier/issues) so I know about it.
+- Google Chrome: [Chrome Web Store](https://chromewebstore.google.com/detail/group-selected-tab-url-co/bialcjdhaebhfcdmhjeieokaalpbbnea)
+- Firefox: in review
+
+Any copy that charges money, asks for extra permissions, or uses this name or icon from another publisher is not from me. Please report it using the store's **Report abuse** option, and [open an issue](https://github.com/snowdej/edge-tab-url-copier/issues) so I know about it.

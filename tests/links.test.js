@@ -1,7 +1,7 @@
 // Run with: node --test   (Node 18+, no dependencies)
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { formatTab, formatTabList, trimUrl, parseUrlList, groupHeading } = require("../links.js");
+const { formatTab, formatTabList, formatTabsByGroup, trimUrl, parseUrlList, groupHeading } = require("../links.js");
 
 const EOL = "\r\n";
 const yt = { title: "Claude is awesome watch", url: "https://youtube.com/watch?v=asdf9asfasd" };
@@ -163,6 +163,101 @@ test("only web links open, however they are disguised", () => {
   const { urls } = parseUrlList("javascript:alert(1)\ndata:text/html,hi\nfile:///C:/x\nhttps://ok.example/");
   assert.deepEqual(urls, ["https://ok.example/"]);
 });
+
+// ---------- Titles found in pasted text (for the preview) ----------
+
+test("titles come from # lines and Markdown links; chat links have none", () => {
+  const { links } = parseUrlList([
+    "## Research",
+    "# First page",
+    "https://a.example/1",
+    "",
+    "- [Second \\[draft\\]](https://a.example/2)",
+    "Sam: see https://a.example/3",
+    "# Orphan title",
+    "no link here",
+    "https://a.example/4"
+  ].join("\n"));
+  assert.deepEqual(links.map(({ url, title }) => ({ url, title })), [
+    { url: "https://a.example/1", title: "First page" },
+    { url: "https://a.example/2", title: "Second [draft]" },
+    { url: "https://a.example/3", title: "" },
+    { url: "https://a.example/4", title: "" }
+  ]);
+});
+
+test("a # line does not title a line with several links", () => {
+  const { links } = parseUrlList("# Two links\nhttps://a.example/1 https://a.example/2");
+  assert.deepEqual(links.map((l) => l.title), ["", ""]);
+});
+
+test("preview of a chat: clean list in the copy format, pastes back the same", () => {
+  const chat = [
+    "[12/12/2026, 09:14] Sam: look https://example.com/post👍",
+    "[12/12/2026, 09:15] Jo: same as https://example.com/post",
+    "[12/12/2026, 09:16] Jo: lol",
+    "[12/12/2026, 09:17] Sam: www.example.org/docs."
+  ].join("\n");
+  const parsed = parseUrlList(chat);
+  const { text } = formatTabList(parsed.links, { withTitles: true, style: "markdown", eol: "\n", groupName: "Chat" });
+  assert.equal(text, "## Chat\n\n- <https://example.com/post>\n- <https://www.example.org/docs>");
+  assert.deepEqual(parseUrlList(text).urls, parsed.urls);
+  const plain = formatTabList(parsed.links, { withTitles: false, style: "heading", eol: "\n" }).text;
+  assert.equal(plain, "https://example.com/post\nhttps://www.example.org/docs");
+});
+
+test("copy, paste, preview: titles survive in either style", () => {
+  for (const style of ["heading", "markdown"]) {
+    const copied = formatTabList([yt, wiki], { withTitles: true, style, eol: "\n" }).text;
+    const again = formatTabList(parseUrlList(copied).links, { withTitles: true, style, eol: "\n" }).text;
+    assert.equal(again, copied, style);
+  }
+});
+
+// ---------- Several groups ----------
+
+const inA1 = { ...yt, groupId: 7 };
+const inA2 = { title: "Docs", url: "https://a.example/docs", groupId: 7 };
+const inB = { ...wiki, groupId: 9 };
+const loose = { title: "Loose", url: "https://loose.example/", groupId: -1 };
+
+test("a selection across groups copies one ## section per group, loose tabs first", () => {
+  const { text, count } = formatTabsByGroup([inA1, inB, loose, inA2], {
+    withTitles: true, style: "heading", eol: "\n", groupNames: { 7: "Alpha", 9: "" }
+  });
+  assert.equal(count, 4);
+  assert.equal(text, [
+    "# Loose", loose.url, "",
+    "## Alpha", "", "# Claude is awesome watch", yt.url, "", "# Docs", inA2.url, "",
+    "## Untitled group", "", "# Foo (disambiguation)", wiki.url
+  ].join("\n"));
+});
+
+test("part of one group keeps the simple form; without titles there are no headings", () => {
+  const one = formatTabsByGroup([inA1, inA2], { withTitles: true, style: "markdown", eol: "\n", groupNames: { 7: "Alpha" } });
+  assert.ok(one.text.startsWith("## Alpha\n\n- [Claude"));
+  const plain = formatTabsByGroup([inA1, inB, loose], { withTitles: false, style: "heading", eol: "\n", groupNames: { 7: "Alpha" } });
+  assert.equal(plain.text, [yt.url, wiki.url, loose.url].join("\n"));
+});
+
+test("pasting a list with several groups gives each link its group", () => {
+  const { links, groupNames } = parseUrlList(
+    "https://x.example/0\n## Alpha\nhttps://x.example/1\n# T\nhttps://x.example/2\n## Beta\nhttps://x.example/3\n##\nhttps://x.example/4"
+  );
+  assert.deepEqual(groupNames, { 0: "Alpha", 1: "Beta" });
+  assert.deepEqual(links.map((l) => l.groupId), [-1, 0, 0, 1, -1]);
+  assert.equal(links[2].title, "T");
+});
+
+for (const style of ["heading", "markdown"]) {
+  test(`groups survive copy, paste and copy again (${style})`, () => {
+    const opts = { withTitles: true, style, eol: "\r\n" };
+    const first = formatTabsByGroup([inA1, inB, loose, inA2], { ...opts, groupNames: { 7: "Alpha", 9: "Beta" } }).text;
+    const pasted = parseUrlList(first);
+    const again = formatTabsByGroup(pasted.links, { ...opts, groupNames: pasted.groupNames }).text;
+    assert.equal(again, first);
+  });
+}
 
 // ---------- Round trip ----------
 

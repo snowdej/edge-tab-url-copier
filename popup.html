@@ -15,12 +15,17 @@
     label { display: block; margin-top: 9px; }
     #group-name { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 6px; }
     #group-name:disabled { opacity: 0.5; }
+    label:has(#make-group:disabled) { opacity: 0.5; }
+    #keep-groups-label { overflow-wrap: anywhere; }
+    #copy-target { margin: 10px 0 -4px; }
     #status { min-height: 18px; margin-top: 8px; color: #333; }
     hr { border: 0; border-top: 1px solid #ddd; margin: 12px 0 4px; }
     .small { font-size: 12px; color: #666; }
     [hidden] { display: none !important; }
     .row { display: flex; gap: 6px; }
     .row button { flex: 1; }
+    .row button.grow { flex: 2.4; }
+    #preview { background: #f6f8fa; }
     .indent { margin-left: 22px; }
     select:disabled { opacity: 0.5; }
     details { margin-top: 10px; border: 1px solid #e3e3e3; border-radius: 6px; padding: 6px 10px 8px; }
@@ -39,6 +44,7 @@
       hr, details { border-color: #3c4043; }
       button.confirm { background: #4a3f12; border-color: #c19c00; color: #fff4ce; }
       kbd { border-color: #5f6368; }
+      #preview { background: #2a2b2e; }
     }
   </style>
 </head>
@@ -46,10 +52,17 @@
   <h1>Tab URL Copier <a href="help.html" id="help">Help</a></h1>
   <p>Paste a list, chat or any text with links.</p>
   <textarea id="url-list" autofocus placeholder="# Example&#10;https://example.com&#10;https://example.org"></textarea>
+  <textarea id="preview" readonly hidden aria-label="Cleaned-up list, in your copy format"></textarea>
   <label><input type="checkbox" id="make-group"> Put these tabs in a new group</label>
   <input id="group-name" type="text" value="Pasted links" aria-label="New tab group name" disabled>
-  <button id="open">Open pasted URLs</button>
+  <label id="keep-groups-row" hidden><input type="checkbox" id="keep-groups" checked> <span id="keep-groups-label"></span></label>
+  <div class="row">
+    <button id="open" class="grow">Open pasted URLs</button>
+    <button id="preview-toggle" title="Show the links as a clean list in your copy format">Preview</button>
+  </div>
+  <button id="preview-copy" hidden>Copy this list</button>
   <hr>
+  <p class="small" id="copy-target" hidden></p>
   <button id="copy">Copy selected tabs or active group</button>
   <div class="row" id="copy-both" hidden>
     <button id="copy-urls">Copy URLs</button>

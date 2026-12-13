@@ -46,12 +46,14 @@
   </nav>
 
   <h2 id="copying">Copying tabs</h2>
-  <p>There are three ways to copy: the <b>Copy</b> button in the popup, a <a href="#shortcuts">keyboard shortcut</a>, or the <a href="#menu">tab right-click menu</a>. Each one picks tabs the same way:</p>
+  <p>There are three ways to copy: the <b>Copy</b> button in the popup, a <a href="#shortcuts">keyboard shortcut</a>, or the <a href="#menu">tab right-click menu</a>. Each one picks tabs the same way (the popup's copy button says which applies, for example <b>Copy group “Research” (5 tabs)</b>):</p>
   <ol>
     <li>If several tabs are highlighted (Ctrl- or Shift-click on tabs), it copies those.</li>
     <li>Otherwise, if the tab is in a tab group, it copies the whole group.</li>
     <li>Otherwise, it copies just that tab.</li>
   </ol>
+  <p><b>To copy a whole group:</b> click once on any tab in the group (so no other tabs are highlighted), then copy. Or right-click any tab in the group. Browsers don't let extensions add items to the menu on the group's name itself.</p>
+  <p>With titles on, group names are copied too, as <code>## Name</code> lines. That works for a whole group, some tabs of one group, or a selection across several groups (each group gets its own <code>## Name</code> section, with tabs in no group listed first). Pasting the list back re-creates the groups.</p>
   <p>The toolbar icon briefly shows <b>OK</b> when the copy worked, or <b>!</b> if it didn't.</p>
 
   <h2 id="options">Copy options</h2>
@@ -107,8 +109,8 @@ https://example.com/article</pre></td>
   <p>Right-click any tab to copy from the menu. Pick a layout under <b>Right-click menu</b> in the popup:</p>
   <table>
     <tr><th>Setting</th><th>What you see</th></tr>
-    <tr><td>One item (follows titles), the default</td><td>A single item, right in the menu. It follows <b>Include tab titles</b>, and its label says which it will do: <i>…URLs</i> or <i>…with titles</i>.</td></tr>
-    <tr><td>Two items (in a submenu)</td><td><i>…URLs</i> and <i>…with titles</i>, so you can choose each time. They're inside a submenu under the extension's name.</td></tr>
+    <tr><td>One item (follows titles), the default</td><td>A single item, right in the menu. It follows <b>Include tab titles</b>, and its label says which it will do: <i>Copy tab URLs</i> or <i>Copy tab URLs with titles</i>.</td></tr>
+    <tr><td>Two items (in a submenu)</td><td><i>Copy tab URLs</i> and <i>Copy tab URLs with titles</i>, so you can choose each time. They're inside a submenu under the extension's name.</td></tr>
   </table>
   <div class="note">Why a submenu? Browsers let each extension put only one item directly in the menu. With two or more, the browser always groups them under the extension's name, and extensions can't change that. To get both choices without the submenu, see <a href="#recipes">Common setups</a>.</div>
 
@@ -121,7 +123,7 @@ https://example.com/article</pre></td>
   <p>You can paste a plain list, a list copied with titles, an email, or a whole chat from WhatsApp, Teams or Slack:</p>
   <ul>
     <li>Title lines (<code># Title</code>) are ignored. A message like <code>#holiday https://…</code> still has its link opened.</li>
-    <li>A first line like <code>## Research</code> ticks <b>Put these tabs in a new group</b> and names the group, unless you've already set the group options yourself.</li>
+    <li>A first line like <code>## Research</code> ticks <b>Put these tabs in a new group</b> and names the group, unless you've already set the group options yourself. A list with several <code>## Name</code> sections shows an extra tick box, <b>Keep the groups from the list</b>, ticked for you: each section opens as its own named group, and links before the first <code>##</code> line (or after a bare <code>##</code> line) open outside any group. Untick it to use <b>Put these tabs in a new group</b> as usual.</li>
     <li>Links are picked out of any text: Markdown, emails, or a whole chat copied from WhatsApp, Teams or Slack. Emoji, formatting marks (<code>*bold*</code>, <code>_italic_</code>), quotes and punctuation next to a link are left off.</li>
     <li>Links starting with <code>www.</code> work without <code>https://</code>.</li>
     <li>Each link opens once, even if it appears several times.</li>
@@ -130,6 +132,7 @@ https://example.com/article</pre></td>
     <li>The popup tells you what it skipped: duplicates, suspicious links and lines without a link.</li>
     <li>More than 20 links? The button asks you to click again to confirm.</li>
   </ul>
+  <p><b>Preview</b> shows the links as a clean list in your copy format, without the chat around them: one link per line, duplicates and suspicious links removed, and any titles the text had (<code># Title</code> lines or Markdown links) kept. It follows <b>Include tab titles</b>, <b>Title style</b> and the group name. Click <b>Copy this list</b> to copy it, or <b>Edit</b> to go back to your pasted text, which is never changed.</p>
   <p>New tabs open next to the current tab, or after its whole group if it's in one.</p>
 
   <h2 id="recipes">Common setups</h2>
@@ -152,7 +155,7 @@ https://example.com/article</pre></td>
     <li><a href="https://github.com/snowdej/edge-tab-url-copier" target="_blank" rel="noopener">Source code</a></li>
     <li><a href="https://github.com/snowdej/edge-tab-url-copier/issues" target="_blank" rel="noopener">Report a problem or suggest a feature</a></li>
   </ul>
-  <p>Official listing: <a href="https://microsoftedge.microsoft.com/addons/detail/group-selected-tab-url-/dmjoipnlcagcfakhaodcokngeelbpcdc" target="_blank" rel="noopener">Microsoft Edge Add-ons</a>. Chrome and Firefox listings are linked from the source code page.</p>
+  <p>Official listing: <a href="https://microsoftedge.microsoft.com/addons/detail/group-selected-tab-url-/dmjoipnlcagcfakhaodcokngeelbpcdc" target="_blank" rel="noopener">Microsoft Edge Add-ons</a>, <a href="https://chromewebstore.google.com/detail/group-selected-tab-url-co/bialcjdhaebhfcdmhjeieokaalpbbnea" target="_blank" rel="noopener">Chrome Web Store</a>. The Firefox listing is linked from the source code page.</p>
   <p>The official extension is published by <b>snowdej</b> and is always free. A copy under this name or icon from another publisher, or one that charges money, isn't from me. Please report it to the store.</p>
 
   <script src="help.js"></script>

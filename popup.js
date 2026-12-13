@@ -138,18 +138,50 @@ list.addEventListener("input", () => {
   applyGroupHeading();
 });
 
-// A list copied from a whole group starts with "## Group name": offer that
-// as the new group, unless the user already chose group options themselves.
+// A list copied across groups has several "## Group" sections (or one plus
+// links in no group). Then an extra checkbox, "Keep the groups from the
+// list", appears; while it is ticked it replaces the single-group option.
+const keepGroups = document.getElementById("keep-groups");
+const keepGroupsRow = document.getElementById("keep-groups-row");
+let severalGroups = false;
+
+const keepingGroups = () => severalGroups && keepGroups.checked;
+
+function updateGroupControls() {
+  makeGroup.disabled = keepingGroups();
+  groupName.disabled = keepingGroups() || !makeGroup.checked;
+}
+keepGroups.addEventListener("change", updateGroupControls);
+
+// Reads the group headings in the pasted list. A list copied from one group
+// starts with "## Group name": that ticks "Put these tabs in a new group" and
+// fills in the name, unless the user already chose group options themselves.
 function applyGroupHeading() {
-  if (groupTouched) return;
-  const name = groupHeading(list.value);
-  if (!name) return;
-  makeGroup.checked = true;
-  groupName.disabled = false;
-  groupName.value = name;
+  const { links, groupNames } = parseUrlList(list.value);
+  const ids = new Set(links.map((link) => link.groupId));
+  const names = [...ids].filter((id) => id !== NO_GROUP).map((id) => groupNames[id]);
+  severalGroups = names.length > 1 || (names.length === 1 && ids.has(NO_GROUP));
+  keepGroupsRow.hidden = !severalGroups;
+  document.getElementById("keep-groups-label").textContent = names.length === 1
+    ? `Keep the group from the list: ${names[0]}`
+    : `Keep the ${names.length} groups from the list: ${names.join(", ")}`;
+  if (names.length === 1 && !severalGroups && !groupTouched) {
+    makeGroup.checked = true;
+    groupName.value = names[0];
+  }
+  updateGroupControls();
 }
 
-
+// The pasted links as runs of the same group, in order, for opening.
+function pastedSections({ links, groupNames }) {
+  const sections = [];
+  for (const { url, groupId } of links) {
+    const last = sections[sections.length - 1];
+    if (last && last.id === groupId) last.urls.push(url);
+    else sections.push({ id: groupId, group: groupId !== NO_GROUP, title: groupNames[groupId], urls: [url] });
+  }
+  return sections.map(({ group, title, urls }) => ({ group, title, urls }));
+}
 
 // What was left out of the paste, e.g. " Skipped 2 duplicates, 1 suspicious link."
 function leftOutNote({ skipped, duplicates, suspicious }) {
@@ -179,12 +211,10 @@ openButton.addEventListener("click", () => {
   resetConfirm();
 
   status.textContent = `Opening ${plural(urls.length, "tab")}…`;
-  chrome.runtime.sendMessage({
-    type: "OPEN_URL_LIST",
-    urls,
-    makeGroup: makeGroup.checked,
-    groupTitle: groupName.value
-  }, (result) => {
+  const message = keepingGroups()
+    ? { type: "OPEN_URL_LIST", sections: pastedSections(parsed) }
+    : { type: "OPEN_URL_LIST", urls, makeGroup: makeGroup.checked, groupTitle: groupName.value };
+  chrome.runtime.sendMessage(message, (result) => {
     if (chrome.runtime.lastError) {
       status.textContent = chrome.runtime.lastError.message;
     } else if (result?.failure) {
@@ -198,7 +228,83 @@ openButton.addEventListener("click", () => {
   });
 });
 
+// ---------- Preview: the pasted links as a clean list ----------
+// Shows the links in the copy format (titles, style, group heading), with
+// duplicates and suspicious links removed. Your pasted text stays as it was:
+// Edit brings it back, and Open always uses it.
+
+const preview = document.getElementById("preview");
+const previewToggle = document.getElementById("preview-toggle");
+const previewCopy = document.getElementById("preview-copy");
+let previewing = false;
+
+function renderPreview() {
+  const parsed = parseUrlList(list.value);
+  const options = { withTitles: titlesBox.checked, style: titleStyle.value, eol: "\n" };
+  // Groups shown as they will open: all of them, the one named in the box, or none.
+  const formatted = keepingGroups()
+    ? formatTabsByGroup(parsed.links, { ...options, groupNames: parsed.groupNames })
+    : formatTabList(parsed.links, { ...options, groupName: makeGroup.checked ? groupName.value : "" });
+  if (!formatted) {
+    status.textContent = `No http or https links found.${leftOutNote(parsed)}`;
+    return false;
+  }
+  preview.value = formatted.text;
+  status.textContent = `${plural(formatted.count, "link")}${titlesBox.checked ? " with titles" : ""}.${leftOutNote(parsed)}`;
+  return true;
+}
+
+function setPreviewing(on) {
+  previewing = on;
+  preview.style.height = on ? `${list.offsetHeight}px` : "";
+  list.hidden = on;
+  preview.hidden = !on;
+  previewCopy.hidden = !on;
+  previewToggle.textContent = on ? "Edit" : "Preview";
+  if (!on) list.focus();
+}
+
+previewToggle.addEventListener("click", () => {
+  if (previewing) setPreviewing(false);
+  else if (renderPreview()) setPreviewing(true);
+});
+
+// Changing the copy format or group updates the preview.
+for (const el of [titlesBox, titleStyle, makeGroup, keepGroups]) {
+  el.addEventListener("change", () => { if (previewing) renderPreview(); });
+}
+groupName.addEventListener("input", () => { if (previewing) renderPreview(); });
+
+previewCopy.addEventListener("click", async () => {
+  const { eol } = await chrome.storage.sync.get("eol");
+  const crlf = eol === "crlf" || (eol !== "lf" && (await chrome.runtime.getPlatformInfo()).os === "win");
+  try {
+    await navigator.clipboard.writeText(crlf ? preview.value.replace(/\n/g, "\r\n") : preview.value);
+    status.textContent = "Copied the list.";
+  } catch (error) {
+    status.textContent = `Could not copy: ${error.message}`;
+  }
+});
+
 // ---------- Copying ----------
+
+// The copy button says what it will copy: the selected tabs, the group the
+// current tab is in, or just this tab. With both buttons shown, a line above
+// them says it instead.
+const shorten = (text, max = 28) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+chrome.runtime.sendMessage({ type: "DESCRIBE_TARGET" }, (target) => {
+  if (chrome.runtime.lastError || !target?.ok) return; // keep the general label
+  const what = target.kind === "selection" ? `${target.count} selected tabs`
+    : target.kind === "group"
+      ? `group${target.groupName ? ` \u201C${shorten(target.groupName)}\u201D` : ""} (${plural(target.count, "tab")})`
+      : "this tab";
+  copyOne.textContent = `Copy ${what}`;
+  const line = document.getElementById("copy-target");
+  line.textContent = `Copies ${what}.`;
+  line.hidden = !showBoth.checked;
+  showBoth.addEventListener("change", () => { line.hidden = !showBoth.checked; });
+});
 
 // withTitles: true/false, or undefined to follow the "Include tab titles" box.
 function copy(withTitles) {
@@ -208,6 +314,7 @@ function copy(withTitles) {
       status.textContent = chrome.runtime.lastError.message;
     } else if (result?.ok) {
       status.textContent = `Copied ${plural(result.count, "URL")}${titled ? " with titles" : ""}.`;
+      if (result.groupLeftOut) status.textContent += " Turn on Include tab titles (in Copy options) to include the group name.";
     } else {
       status.textContent = result?.error || "Could not copy URLs.";
     }
